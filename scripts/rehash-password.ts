@@ -60,6 +60,13 @@ const format = (hash: unknown) => {
   return 'legacy 25,000 rounds (works on Workers)';
 };
 
+// Connecting takes several seconds, and anything typed before the first
+// prompt is echoed by the terminal and mixed into the wrong answer — a
+// password typed early would show on screen. Say so before it starts.
+console.log(
+  '\nConnecting to the database. Wait for "Admin email" before typing anything.\n' +
+    'Өгөгдлийн сантай холбогдож байна. «Admin email» гарч ирэхээс өмнө юу ч бүү бич.\n',
+);
 const payload = await getPayload({ config });
 const database = process.env.DB_DRIVER?.trim() === 'd1' ? 'D1' : 'Neon';
 
