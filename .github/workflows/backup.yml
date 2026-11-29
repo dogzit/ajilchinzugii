@@ -32,14 +32,23 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is not set"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "CLOUDFLARE_ACCOUNT_ID is not set"; exit 1; }
           mkdir -p backup
-          # The same wrangler the repository pins, without installing the app.
-          npx --yes wrangler@4.164.0 d1 export ajilchinzugii --remote --output backup/db.sql
+          # wrangler prints a one-hour download link to the whole export, and
+          # this repository's Actions logs are public. Its output goes to a
+          # file that is never uploaded; on failure it is shown with every
+          # link removed.
+          if ! npx --yes wrangler@4.164.0 d1 export ajilchinzugii --remote --output backup/db.sql \
+              > "$RUNNER_TEMP/export.log" 2>&1; then
+            sed -E 's#https?://[^[:space:]]+#<link removed>#g' "$RUNNER_TEMP/export.log"
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/export.log"
+          # Checked before compressing: `zcat | grep -q` stops reading at the
+          # first match, the pipe breaks, and pipefail reports a failure.
+          grep -q 'INSERT INTO "papers"' backup/db.sql || { echo "export has no papers rows"; exit 1; }
           gzip -9 backup/db.sql
           ls -l backup/
           # An export smaller than 1 KB means something went wrong quietly.
           test "$(stat -c%s backup/db.sql.gz)" -gt 1024 || { echo "export is suspiciously small"; exit 1; }
-          # Every table this site needs must be in it, not just a schema.
-          zcat backup/db.sql.gz | grep -q 'INSERT INTO "papers"' || { echo "export has no papers rows"; exit 1; }
 
       - name: Upload to the backup bucket
         env:
@@ -102,10 +111,14 @@ jobs:
     needs: [database, media]
     if: failure()
     runs-on: ubuntu-latest
+    env:
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
     steps:
       # GitHub already emails the repository owner on a failed scheduled run.
-      # This is the second channel, to an address the organisation watches.
+      # This is the second channel, to an address the organisation watches,
+      # and it is skipped rather than failed when no mail server is set.
       - name: Email the alert address
+        if: env.SMTP_HOST != ''
         uses: dawidd6/action-send-mail@v4
         with:
           server_address: ${{ secrets.SMTP_HOST }}
