@@ -29,6 +29,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# --preview uploads a version without deploying it: the live site keeps the
+# version it has, and the new one answers only on its own preview URL.
+# `wrangler versions deploy <id>` promotes it after it has been checked.
+MODE=deploy
+if [ "${1:-}" = "--preview" ]; then MODE=preview; fi
+
 if [ -f .env.deploy ]; then
   set -a
   # shellcheck disable=SC1091
@@ -57,6 +63,22 @@ esac
 export IMPACT_SAMPLE=
 export BUILD_TARGET=cloudflare
 
+# The build reads the database too (generateStaticParams on the research and
+# team pages), so it must use the one the Worker will: the DB_DRIVER var in
+# wrangler.jsonc, never a value left over in the shell or .env.local.
+DB_DRIVER="$(grep -oE '"DB_DRIVER"[[:space:]]*:[[:space:]]*"[^"]*"' wrangler.jsonc | sed -E 's/.*"([^"]*)"$/\1/' || true)"
+export DB_DRIVER
+echo "Database: ${DB_DRIVER:-postgres (Neon via Hyperdrive)}"
+
+# On D1 the build reaches the binding through wrangler's platform proxy,
+# which starts every binding in wrangler.jsonc and will not start Hyperdrive
+# without a local connection string. Nothing on the D1 path uses Hyperdrive,
+# so it gets an address that goes nowhere: a build that quietly read Neon
+# instead would fail here rather than prerender the wrong data.
+if [ "$DB_DRIVER" = d1 ]; then
+  export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="${CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE:-postgresql://unused:unused@127.0.0.1:9/unused}"
+fi
+
 CACHE_BUCKET="${CACHE_BUCKET:-ajilchinzugii-next-cache}"
 
 echo "Building for $NEXT_PUBLIC_SITE_URL ..."
@@ -65,5 +87,11 @@ pnpm exec opennextjs-cloudflare build
 echo "Uploading the page cache to R2 ($CACHE_BUCKET) ..."
 node scripts/upload-cf-cache.mjs "$PWD" "$CACHE_BUCKET"
 
-echo "Deploying the Worker ..."
-OPEN_NEXT_DEPLOY=1 pnpm exec wrangler deploy
+if [ "$MODE" = preview ]; then
+  echo "Uploading a version without deploying it ..."
+  # Anything after --preview goes to wrangler, e.g. --var PAYLOAD_DEBUG:true
+  OPEN_NEXT_DEPLOY=1 pnpm exec wrangler versions upload "${@:2}"
+else
+  echo "Deploying the Worker ..."
+  OPEN_NEXT_DEPLOY=1 pnpm exec wrangler deploy
+fi

@@ -70,6 +70,15 @@
 	"observability": {
 		"enabled": true
 	},
+	// Which database the site reads: "d1" selects D1, anything else Neon
+	// through Hyperdrive (src/payload.config.ts). It is a var and not a
+	// secret on purpose: a var belongs to one uploaded version, so a version
+	// can be tried on its preview URL before it serves the domain, and a
+	// rollback takes the database choice back with the code.
+	// scripts/deploy-cf.sh reads it from here so the build matches.
+	"vars": {
+		"DB_DRIVER": "d1"
+	},
   // Postgres on Neon is still the live database; this is the target of the
   // move. `DB_DRIVER=d1` is what actually selects it (src/payload.config.ts),
   // so the binding existing here changes nothing on its own.

@@ -2,7 +2,7 @@
  * Copies every row from Neon (Postgres) into D1 (SQLite).
  *
  *   pnpm copy:d1          # write the SQL and check it, change nothing
- *   pnpm copy:d1 --apply  # also load it into D1 and verify the counts
+ *   pnpm copy:d1:apply    # also load it into D1 and verify the counts
  *
  * Re-runnable: it clears each table before loading it, so a second run
  * replaces rather than doubles. That matters because the real migration is
@@ -35,6 +35,20 @@ import config from '../src/payload.config';
 const OUT = path.resolve(process.cwd(), '.d1-copy.sql');
 const DATABASE = 'ajilchinzugii';
 const apply = process.argv.includes('--apply');
+
+/**
+ * Tables that belong to each database rather than to the content.
+ *
+ * `payload_migrations` records which migrations have run *on that
+ * database*. Neon's lists the Postgres migrations in src/migrations; D1's
+ * lists the ones in src/migrations-d1. Copying Neon's over D1's would make
+ * D1 forget its own schema history, and the next `pnpm migrate:d1` would
+ * try to create every table again.
+ */
+const NOT_COPIED = new Set(['payload_migrations']);
+
+/** D1's limit is 100,000 bytes per statement; this leaves headroom. */
+const MAX_STATEMENT_BYTES = 90_000;
 
 type Row = Record<string, unknown>;
 
@@ -71,7 +85,9 @@ async function main() {
   const { rows: tableRows } = await sql(`
     select table_name from information_schema.tables
     where table_schema = 'public' and table_type = 'BASE TABLE'`);
-  const tables: string[] = tableRows.map((r: Row) => String(r.table_name));
+  const tables: string[] = tableRows
+    .map((r: Row) => String(r.table_name))
+    .filter((t: string) => !NOT_COPIED.has(t));
 
   const { rows: fkRows } = await sql(`
     select tc.table_name as child, ccu.table_name as parent
@@ -190,15 +206,34 @@ async function main() {
     const columns = Object.keys(rows[0] as Row);
     const columnList = columns.map((c) => `\`${c}\``).join(', ');
 
-    // Chunked: one enormous INSERT is both slower and harder to read when a
-    // single row is malformed.
-    for (let i = 0; i < rows.length; i += 50) {
-      const chunk = (rows as Row[]).slice(i, i + 50);
-      const values = chunk
-        .map((row) => `(${columns.map((c) => literal(row[c])).join(', ')})`)
-        .join(',\n  ');
-      statements.push(`INSERT INTO \`${table}\` (${columnList}) VALUES\n  ${values};`);
+    // Chunked by row count and by size. D1 refuses any single statement over
+    // 100 KB, and a page of rich text can be tens of KB on its own, so fifty
+    // biographies in one INSERT would stop the load part-way.
+    const head = `INSERT INTO \`${table}\` (${columnList}) VALUES\n  `;
+    const flush = (tuples: string[]) => {
+      if (tuples.length) statements.push(`${head}${tuples.join(',\n  ')};`);
+    };
+    let tuples: string[] = [];
+    let size = Buffer.byteLength(head);
+    for (const row of rows as Row[]) {
+      const tuple = `(${columns.map((c) => literal(row[c])).join(', ')})`;
+      const bytes = Buffer.byteLength(tuple) + 4;
+      if (Buffer.byteLength(head) + bytes > MAX_STATEMENT_BYTES) {
+        console.error(
+          `A single ${table} row is ${bytes} bytes, over D1's statement limit. ` +
+            'It cannot be inserted in one statement; nothing was written.',
+        );
+        process.exit(1);
+      }
+      if (tuples.length === 50 || size + bytes > MAX_STATEMENT_BYTES) {
+        flush(tuples);
+        tuples = [];
+        size = Buffer.byteLength(head);
+      }
+      tuples.push(tuple);
+      size += bytes;
     }
+    flush(tuples);
   }
 
   // Children first when clearing, the reverse of the insert order.
