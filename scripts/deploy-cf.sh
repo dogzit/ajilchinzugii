@@ -32,6 +32,11 @@ cd "$(dirname "$0")/.."
 # --preview uploads a version without deploying it: the live site keeps the
 # version it has, and the new one answers only on its own preview URL.
 # `wrangler versions deploy <id>` promotes it after it has been checked.
+#
+# Preview URLs are off in wrangler.jsonc, because a preview reads and writes
+# the live database. Set "preview_urls": true for the test and back to false
+# afterwards; the next deploy applies it, and so does the dashboard (the
+# Worker → Settings → Domains & Routes → Preview URLs).
 MODE=deploy
 if [ "${1:-}" = "--preview" ]; then MODE=preview; fi
 
