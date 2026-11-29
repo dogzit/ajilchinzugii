@@ -37,7 +37,10 @@
     "migrate:create:d1": "DATABASE_MIGRATING=true DB_DRIVER=d1 NEXT_RUNTIME=nodejs CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$(grep -m1 '^DATABASE_URL_UNPOOLED=' .env.local | cut -d= -f2- | tr -d '\"') payload migrate:create",
     "migrate:status:d1": "DATABASE_MIGRATING=true DB_DRIVER=d1 NEXT_RUNTIME=nodejs CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$(grep -m1 '^DATABASE_URL_UNPOOLED=' .env.local | cut -d= -f2- | tr -d '\"') payload migrate:status",
     "migrate:fresh:d1": "DATABASE_MIGRATING=true DB_DRIVER=d1 NEXT_RUNTIME=nodejs CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$(grep -m1 '^DATABASE_URL_UNPOOLED=' .env.local | cut -d= -f2- | tr -d '\"') payload migrate:fresh",
-    "copy:d1": "payload run scripts/copy-neon-to-d1.ts"
+    "copy:d1": "payload run scripts/copy-neon-to-d1.ts",
+    "copy:d1:apply": "payload run scripts/copy-neon-to-d1.ts -- --apply",
+    "admin:rehash": "payload run scripts/rehash-password.ts",
+    "admin:rehash:d1": "DB_DRIVER=d1 NEXT_RUNTIME=nodejs CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://unused:unused@127.0.0.1:9/unused payload run scripts/rehash-password.ts"
   },
   "dependencies": {
     "@payloadcms/db-d1-sqlite": "3.93.0",

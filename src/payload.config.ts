@@ -158,6 +158,26 @@ async function databaseAdapter() {
 export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SITE_URL,
   secret: process.env.PAYLOAD_SECRET ?? '',
+  // Full error messages in API responses, instead of "Something went
+  // wrong." Off unless PAYLOAD_DEBUG=true, which is meant for one uploaded
+  // preview version (`wrangler versions upload --var PAYLOAD_DEBUG:true`):
+  // requests to a preview URL reach neither `wrangler tail` nor Workers
+  // Logs, so the response is the only place a preview's error can be read.
+  debug: process.env.PAYLOAD_DEBUG?.trim() === 'true',
+  auth: {
+    /*
+     * 100,000, not Payload's default of 600,000: the Workers runtime refuses
+     * PBKDF2 above 100,000 iterations. A password hashed at 600,000 cannot be
+     * checked there at all — the admin answers every sign-in, right or
+     * wrong, with "This environment does not support the PBKDF2 iterations
+     * of this user's stored password hash", which the API reports as a 500.
+     *
+     * Payload re-hashes a stored password at the configured count on the
+     * next successful sign-in, so an account hashed at 600,000 is converted
+     * by signing in once anywhere Node runs (`pnpm dev`), or by a reset.
+     */
+    passwordHashIterations: 100_000,
+  },
   // Undefined when no SMTP credentials are set; Payload then logs mail
   // instead of sending it, which keeps builds and tests credential-free.
   email: buildEmailAdapter(),
