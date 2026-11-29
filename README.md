@@ -68,8 +68,8 @@ pnpm dev                     # http://localhost:3000 -> /mn
   search result.
 - **`NEXT_PUBLIC_*` values are inlined at build time.** Setting
   `NEXT_PUBLIC_GSC_VERIFICATION` or `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` on a running
-  server does nothing; they have to be present when `pnpm build` runs (which is
-  how Vercel does it).
+  server does nothing; they have to be present when the build runs
+  (`pnpm deploy:cf` reads them from `.env.deploy`).
 - **Analytics**: Plausible loads only when a domain is configured, through its
   `file-downloads` and `outbound-links` extensions — a PDF download and a click
   to another site arrive as events without any of our own JavaScript. It sets

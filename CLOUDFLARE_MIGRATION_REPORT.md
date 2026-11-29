@@ -1,5 +1,10 @@
 # Cloudflare Workers migration — status
 
+> **Historical — written 2026-11-08, before the cutover.** The site now runs
+> on this Worker at the production domain and Vercel is gone, so the rollback
+> and cutover sections below no longer apply. Current state:
+> `CLOUDFLARE_BUILD_SETUP.md` and `docs/DEPLOY.md`.
+
 Branch `cloudflare-migration`. Vercel is untouched and still production;
 `main` has not been pushed to.
 

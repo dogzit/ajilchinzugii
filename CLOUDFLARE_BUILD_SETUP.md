@@ -3,8 +3,8 @@
 The build settings and environment variables for running this site on
 Cloudflare Workers, and the mistakes that are easy to make.
 
-Vercel stays untouched by all of this. Nothing here changes DNS, the Vercel
-project, or the Neon database.
+This Worker is the live site: `ajilchinzugii.com` and `www` are its custom
+domains. Vercel is no longer used; its project has been deleted.
 
 ---
 
@@ -25,9 +25,9 @@ If you created a Pages project, delete it and create a Worker instead
 
 | Setting | Value |
 | --- | --- |
-| Branch | `cloudflare-migration` |
+| Branch | `main` |
 | Build command | `pnpm build:cf` |
-| Deploy command | `pnpm exec opennextjs-cloudflare deploy` |
+| Deploy command | `pnpm deploy:cf` — `scripts/deploy-cf.sh`, not `opennextjs-cloudflare deploy` (see below) |
 | Build output directory | *(leave empty — the Worker is `.open-next/worker.js`, and `wrangler.jsonc` already points at the entry)* |
 | Node version | 22 or newer |
 
@@ -35,7 +35,8 @@ If you created a Pages project, delete it and create a Worker instead
 one variable is the only switch between the two targets: it swaps `sharp`
 for a stub (a native binary cannot load in workerd) and makes media URLs
 absolute so the image optimiser can fetch them. With it unset, the build is
-the ordinary Vercel one, with the real `sharp`.
+the ordinary Node one, with the real `sharp`, which the tests and `pnpm dev`
+use.
 
 **Workers Paid is required.** Not for bundle size — 36.8 MB against a 64 MiB
 limit — but for CPU: the free plan allows 10 ms per request, and rendering a
@@ -79,7 +80,8 @@ list, rather than one failed build per variable.
 | `REVALIDATE_SECRET` | the manual revalidation endpoint |
 | `CRON_SECRET` | the daily cron. Without it the scheduled handler logs and skips |
 | `GOOGLE_SA_EMAIL`, `GOOGLE_SA_PRIVATE_KEY`, `IMPACT_SHEET_ID` | the impact figures. Without them the impact page shows its "no figures yet" state |
-| `RESEND_API_KEY`, `RESEND_FROM` | admin password-reset mail. **Not optional in practice** — `nodemailer` cannot open SMTP from a Worker, so without a Resend key "Forgot password" silently does nothing |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME` | admin password-reset mail through Cloudflare Email Sending (the `EMAIL` binding). Set only after the domain is onboarded to Email Sending; empty keeps it off |
+| `RESEND_API_KEY`, `RESEND_FROM` | the alternative to `EMAIL_FROM`. **Not optional in practice** — `nodemailer` cannot open SMTP from a Worker, so without a Resend key "Forgot password" silently does nothing |
 
 ### Deliberately left unset on a test deployment
 
@@ -100,7 +102,7 @@ site would have gone out `noindex` with `Disallow: /`** — silently, because
 nothing about it looks like a failure.
 
 `DEPLOY_ENV=production` is the platform-neutral replacement. `VERCEL_ENV` is
-still honoured, so the Vercel deployment is unaffected.
+still honoured, though nothing runs on Vercel any more.
 
 At cutover, indexing needs **both**:
 
@@ -127,28 +129,51 @@ pnpm migrate
 ```
 
 The database is shared by local, CI and production, so a migration applies
-everywhere at once. Nothing to do at cutover.
+everywhere at once.
+
+---
+
+## Deploying, and why not `opennextjs-cloudflare deploy`
+
+`pnpm deploy:cf` runs `scripts/deploy-cf.sh`, which:
+
+1. reads the build-time values from `.env.deploy` (ignored by git):
+   `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CONTACT_EMAIL`, and optionally
+   `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, `NEXT_PUBLIC_GSC_VERIFICATION`,
+   `DEPLOY_ENV`, `NEXT_PUBLIC_ALLOW_INDEXING`. `.env.local` holds the
+   development values (localhost), and the build would otherwise pick them
+   up; the script refuses a localhost URL or a placeholder address;
+2. clears `IMPACT_SAMPLE`, because stand-in figures baked into prerendered
+   pages reached the live domain that way once;
+3. uploads the R2 page cache through the ordinary R2 API, one object at a
+   time (`scripts/upload-cf-cache.mjs`). OpenNext's own population step runs
+   a temporary Worker that times out on every object on this account;
+4. deploys with `OPEN_NEXT_DEPLOY=1 wrangler deploy`, so wrangler does not
+   hand back to OpenNext and run the population step again.
+
+Roll back with `pnpm exec wrangler deployments list` and
+`pnpm exec wrangler rollback <version-id>`.
 
 ---
 
 ## Known gaps
 
-- **R2 incremental cache is off.** Its binding makes
-  `opennextjs-cloudflare deploy` run a cache-population step that hung
-  indefinitely under the old API token. Worth retrying now that the token has
-  Workers edit: add the `NEXT_INC_CACHE_R2_BUCKET` binding back to
-  `wrangler.jsonc` and the `r2IncrementalCache` override to
-  `open-next.config.ts`. ISR is correct without it, just less efficient.
-- **Hyperdrive is not configured.** The Worker opens a direct pooled
-  connection to Neon. It works; Hyperdrive would add pooling and cached reads.
-- **Image optimisation needs Cloudflare Images.** Without it OpenNext returns
-  the original image untouched — correct, but heavier.
+- **D1 is not live.** The binding exists and the schema is applied, but it
+  holds no rows; `DB_DRIVER` is unset, so the Worker reads Neon through
+  Hyperdrive. The move is `pnpm copy:d1 --apply`, then a build and deploy
+  with `DB_DRIVER=d1`, tested on a preview version before it is promoted.
+- **Deploys are manual.** Nothing deploys on a push to `main`. Workers
+  Builds (dashboard → the Worker → Settings → Builds) or a GitHub Actions job
+  would need the `.env.deploy` values and a Cloudflare API token.
+- **Password reset needs a sender.** The `EMAIL` binding is in place; the
+  domain still has to be onboarded to Email Sending and `EMAIL_FROM` set.
 
 ---
 
 ## Rollback
 
-Point DNS back at Vercel. The database, the media bucket and all content are
-shared, so Vercel serves the same site from the same data immediately. There
-is no data to migrate back — which is the reason for keeping Neon rather than
-moving to D1.
+`pnpm exec wrangler rollback <version-id>` restores an earlier Worker
+version. The database, the media bucket and all content stay where they
+are, so a rollback changes code only.
+
+Vercel is gone, so pointing DNS back at it is no longer a way back.

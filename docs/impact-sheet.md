@@ -141,11 +141,11 @@ snapshot and marks it stale. Nothing partial is ever published.
 
 ## Хэзээ шинэчлэгддэг вэ / Refresh schedule
 
-|                |                                                                                |
-| -------------- | ------------------------------------------------------------------------------ |
-| Автоматаар     | Өдөрт нэг удаа, **06:00 Улаанбаатарын цагаар** (22:00 UTC, `vercel.json` cron) |
-| Кэшийн хугацаа | 86 400 секунд (24 цаг), tag: `impact`                                          |
-| Шууд шинэчлэх  | `POST /api/revalidate` + `x-revalidate-secret` толгой                          |
+|                |                                                                                   |
+| -------------- | --------------------------------------------------------------------------------- |
+| Автоматаар     | Өдөрт нэг удаа, **06:00 Улаанбаатарын цагаар** (22:00 UTC, `wrangler.jsonc` cron) |
+| Кэшийн хугацаа | 86 400 секунд (24 цаг), tag: `impact`                                             |
+| Шууд шинэчлэх  | `POST /api/revalidate` + `x-revalidate-secret` толгой                             |
 
 ```bash
 curl -X POST https://<сайтын-хаяг>/api/revalidate \
@@ -161,7 +161,8 @@ curl -X POST https://<сайтын-хаяг>/api/revalidate \
    (хэргийн бүртгэлээ **бүү** хуваалц).
 3. Орчны хувьсагчдыг бөглө: `GOOGLE_SA_EMAIL`, `GOOGLE_SA_PRIVATE_KEY`,
    `IMPACT_SHEET_ID` (хүснэгтийн URL дэх `/d/<id>/` хэсэг).
-4. `REVALIDATE_SECRET` болон Vercel дээр `CRON_SECRET` тавь.
+4. Worker дээр `REVALIDATE_SECRET`, `CRON_SECRET` тавь
+   (`pnpm exec wrangler secret put <НЭР>`).
 
 Код: `src/lib/impact/` — `client.ts` (унших), `schema.ts` (шалгах),
 `suppress.ts` (нуух), `index.ts` (`getImpact`).

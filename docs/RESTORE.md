@@ -81,12 +81,19 @@ psql "$TARGET" -c "select left(title,40) from methodology_sources_locales where 
 
 ## 4. Сайтыг түр branch руу чиглүүлэх / Point the site at the branch
 
-Vercel → Settings → Environment Variables:
+Worker нь Neon-д **Hyperdrive**-аар холбогддог тул холболтыг тэнд солино
+(`<id>` нь `wrangler.jsonc` → `hyperdrive`):
 
-- `DATABASE_URL` → branch-ийн **pooled** мөр
-- `DATABASE_URL_UNPOOLED` → branch-ийн **direct** мөр
+```bash
+pnpm exec wrangler hyperdrive update <id> --connection-string="<branch-ийн direct мөр>"
+pnpm exec wrangler secret put DATABASE_URL           # branch-ийн pooled мөр
+pnpm exec wrangler secret put DATABASE_URL_UNPOOLED  # branch-ийн direct мөр
+```
 
-Дараа нь **Redeploy**. Сайт зөв ажиллаж байгааг нүдээр шалга (нүүр, нөлөөлөл,
+The Worker reaches Neon through Hyperdrive, so the connection is switched
+there; the secrets are the fallback and what the CLI reads.
+
+Дараа нь `pnpm deploy:cf`. Сайт зөв ажиллаж байгааг нүдээр шалга (нүүр, нөлөөлөл,
 `/admin` дээр нэвтрэх).
 
 Бүх зүйл сайн бол branch-ийг үндсэн болгож болно (Neon → Branches → Promote),
