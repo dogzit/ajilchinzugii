@@ -81,6 +81,32 @@ export function readResendSettings(
   };
 }
 
+export type CloudflareMailSettings = {
+  fromAddress: string;
+  fromName: string;
+};
+
+/**
+ * Cloudflare Email Sending, when a sender is named.
+ *
+ * `EMAIL_FROM` must be an address on a domain onboarded to Email Sending
+ * (Compute → Email Service → Email Sending). Until it is set, this transport
+ * stays off and the other two are tried, so adding the binding changes
+ * nothing on its own: a half-configured sender would fail every reset with
+ * E_SENDER_DOMAIN_NOT_CONFIGURED instead.
+ */
+export function readCloudflareMailSettings(
+  env: NodeJS.ProcessEnv = process.env,
+): CloudflareMailSettings | null {
+  const fromAddress = trimmed(env.EMAIL_FROM);
+  if (!fromAddress) return null;
+
+  return {
+    fromAddress,
+    fromName: trimmed(env.EMAIL_FROM_NAME) || trimmed(env.SMTP_FROM_NAME) || 'Ажилчин Зөгий',
+  };
+}
+
 /** True inside workerd, where a TCP socket to an SMTP server is not available. */
 export function onWorkers(): boolean {
   return (
@@ -167,8 +193,136 @@ export function resendAdapter(settings: ResendSettings) {
   });
 }
 
-export function buildEmailAdapter(env: NodeJS.ProcessEnv = process.env) {
-  // HTTP first: it is the only one of the two that works everywhere.
+/**
+ * The `send_email` binding, as much of it as this file uses. Declared here
+ * rather than taken from ambient Workers types, so the file still compiles
+ * where no Cloudflare types are present.
+ */
+type BindingAddress = string | { email: string; name: string };
+
+export type SendEmailBinding = {
+  send(message: {
+    from: BindingAddress;
+    to: BindingAddress[];
+    cc?: BindingAddress[];
+    bcc?: BindingAddress[];
+    replyTo?: BindingAddress;
+    subject: string;
+    html?: string;
+    text?: string;
+  }): Promise<{ messageId: string }>;
+};
+
+/**
+ * One address in the binding's shape. Payload writes its From as
+ * `"Name" <address>`, which the binding does not parse, so that form is
+ * taken apart into `{ email, name }` here.
+ */
+const bindingAddress = (value: unknown): BindingAddress | null => {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    const named = /^"?([^"<]*?)"?\s*<([^<>\s]+)>$/.exec(text);
+    if (!named) return text || null;
+    const [, name, email] = named as unknown as [string, string, string];
+    return name.trim() ? { email, name: name.trim() } : email;
+  }
+  if (value && typeof value === 'object' && 'address' in value) {
+    const { address, name } = value as { address?: string; name?: string };
+    if (!address) return null;
+    return name ? { email: address, name } : address;
+  }
+  return null;
+};
+
+const bindingList = (value: Address): BindingAddress[] =>
+  (Array.isArray(value) ? value : [value])
+    .map(bindingAddress)
+    .filter((entry): entry is BindingAddress => Boolean(entry));
+
+/** The Worker's `EMAIL` binding, looked up when a message is sent. */
+async function workerEmailBinding(): Promise<SendEmailBinding | undefined> {
+  const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+  const { env } = await getCloudflareContext({ async: true });
+  return (env as { EMAIL?: SendEmailBinding }).EMAIL;
+}
+
+/**
+ * Payload's email adapter over Cloudflare Email Sending.
+ *
+ * The binding is looked up per message rather than at config evaluation:
+ * the Worker's `env` belongs to a request, and the config is built before
+ * the first one. No API key is involved; the binding is the credential.
+ */
+export function cloudflareEmailAdapter(
+  settings: CloudflareMailSettings,
+  getBinding: () => Promise<SendEmailBinding | undefined> = workerEmailBinding,
+) {
+  return () => ({
+    name: 'cloudflare-email',
+    defaultFromAddress: settings.fromAddress,
+    defaultFromName: settings.fromName,
+    sendEmail: async (message: {
+      to?: Address;
+      cc?: Address;
+      bcc?: Address;
+      from?: unknown;
+      subject?: unknown;
+      html?: unknown;
+      text?: unknown;
+      replyTo?: unknown;
+    }) => {
+      const binding = await getBinding();
+      if (!binding) {
+        throw new Error(
+          'EMAIL_FROM is set but the Worker has no EMAIL binding. Check the ' +
+            '`send_email` entry in wrangler.jsonc.',
+        );
+      }
+
+      const cc = bindingList(message.cc);
+      const bcc = bindingList(message.bcc);
+      const replyTo = bindingAddress(message.replyTo);
+
+      try {
+        return await binding.send({
+          from: bindingAddress(message.from) ?? {
+            email: settings.fromAddress,
+            name: settings.fromName,
+          },
+          to: bindingList(message.to),
+          ...(cc.length ? { cc } : {}),
+          ...(bcc.length ? { bcc } : {}),
+          ...(replyTo ? { replyTo } : {}),
+          subject: typeof message.subject === 'string' ? message.subject : '',
+          ...(typeof message.html === 'string' ? { html: message.html } : {}),
+          ...(typeof message.text === 'string' ? { text: message.text } : {}),
+        });
+      } catch (error) {
+        // The code (E_SENDER_DOMAIN_NOT_CONFIGURED, E_RECIPIENT_PLAN_RESTRICTED,
+        // …) is what an operator needs; the message body never appears here.
+        const code = (error as { code?: unknown })?.code;
+        const detail = error instanceof Error ? error.message.slice(0, 300) : '';
+        throw new Error(
+          `Cloudflare Email Sending refused the message${
+            typeof code === 'string' ? ` (${code})` : ''
+          }: ${detail}`,
+        );
+      }
+    },
+  });
+}
+
+export function buildEmailAdapter(
+  env: NodeJS.ProcessEnv = process.env,
+  runtime: { workers: boolean } = { workers: onWorkers() },
+) {
+  // On Workers, Cloudflare's own sender first: no third party, no key.
+  if (runtime.workers) {
+    const cloudflare = readCloudflareMailSettings(env);
+    if (cloudflare) return cloudflareEmailAdapter(cloudflare);
+  }
+
+  // HTTP next: it is the only one of the remaining two that works everywhere.
   const resend = readResendSettings(env);
   if (resend) return resendAdapter(resend);
 
@@ -178,7 +332,7 @@ export function buildEmailAdapter(env: NodeJS.ProcessEnv = process.env) {
   // SMTP is configured but unusable here. Returning undefined rather than an
   // adapter that throws on every send keeps Payload's own "no transport"
   // warning as the thing an operator sees.
-  if (onWorkers()) return undefined;
+  if (runtime.workers) return undefined;
 
   return nodemailerAdapter({
     defaultFromAddress: settings.fromAddress,

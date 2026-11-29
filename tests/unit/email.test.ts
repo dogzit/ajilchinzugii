@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { resetEmailHtml } from '../../src/payload/collections/users';
 import {
   buildEmailAdapter,
+  cloudflareEmailAdapter,
+  readCloudflareMailSettings,
   readMailSettings,
   readResendSettings,
   resendAdapter,
+  type SendEmailBinding,
 } from '../../src/payload/email';
 
 const full: NodeJS.ProcessEnv = {
@@ -192,5 +195,122 @@ describe('choosing a transport', () => {
     expect(
       readResendSettings({ ...smtp, RESEND_API_KEY: 'k', SMTP_FROM: '' }),
     ).toBeNull();
+  });
+
+  const nameOf = (adapter: unknown) => (adapter as () => { name: string })().name;
+
+  it('prefers Cloudflare Email Sending on Workers once a sender is named', () => {
+    const adapter = buildEmailAdapter(
+      {
+        ...smtp,
+        RESEND_API_KEY: 'k',
+        RESEND_FROM: 'post@example.org',
+        EMAIL_FROM: 'post@example.org',
+      },
+      { workers: true },
+    );
+    expect(nameOf(adapter)).toBe('cloudflare-email');
+  });
+
+  it('leaves Cloudflare off until EMAIL_FROM is set, so the binding alone changes nothing', () => {
+    expect(readCloudflareMailSettings({ ...smtp, EMAIL_FROM: '  ' })).toBeNull();
+    const adapter = buildEmailAdapter(
+      { ...smtp, RESEND_API_KEY: 'k', RESEND_FROM: 'post@example.org', EMAIL_FROM: '' },
+      { workers: true },
+    );
+    expect(nameOf(adapter)).toBe('resend');
+  });
+
+  it('never picks Cloudflare off Workers, where there is no binding', () => {
+    const adapter = buildEmailAdapter(
+      {
+        ...smtp,
+        RESEND_API_KEY: 'k',
+        RESEND_FROM: 'post@example.org',
+        EMAIL_FROM: 'post@example.org',
+      },
+      { workers: false },
+    );
+    expect(nameOf(adapter)).toBe('resend');
+  });
+
+  it('does not hand SMTP to a Worker, which cannot open the socket', () => {
+    expect(
+      buildEmailAdapter({ ...smtp, EMAIL_FROM: '' }, { workers: true }),
+    ).toBeUndefined();
+  });
+});
+
+describe('the Cloudflare Email Sending transport', () => {
+  const settings = { fromAddress: 'post@example.org', fromName: 'Ажилчин Зөгий' };
+
+  const sendWith = async (
+    message: Record<string, unknown>,
+    send: SendEmailBinding['send'] = async () => ({ messageId: 'm-1' }),
+  ) => {
+    const calls: Parameters<SendEmailBinding['send']>[0][] = [];
+    const binding: SendEmailBinding = {
+      send: async (m) => {
+        calls.push(m);
+        return send(m);
+      },
+    };
+    const adapter = cloudflareEmailAdapter(settings, async () => binding)();
+    const result = await adapter.sendEmail(message).catch((error: Error) => error);
+    return { calls, result };
+  };
+
+  it('sends through the binding and returns its message id', async () => {
+    const { calls, result } = await sendWith({
+      to: 'editor@example.org',
+      subject: 'Нууц үг сэргээх',
+      html: '<p>link</p>',
+      text: 'link',
+    });
+
+    expect(result).toEqual({ messageId: 'm-1' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      to: ['editor@example.org'],
+      subject: 'Нууц үг сэргээх',
+      html: '<p>link</p>',
+      text: 'link',
+      from: { email: 'post@example.org', name: 'Ажилчин Зөгий' },
+    });
+  });
+
+  it("takes Payload's quoted From apart, which the binding cannot parse", async () => {
+    const { calls } = await sendWith({
+      from: '"Ажилчин Зөгий" <post@example.org>',
+      to: [{ address: 'a@example.org', name: 'A' }, 'b@example.org'],
+      subject: 'x',
+    });
+
+    expect(calls[0]!.from).toEqual({ email: 'post@example.org', name: 'Ажилчин Зөгий' });
+    expect(calls[0]!.to).toEqual([
+      { email: 'a@example.org', name: 'A' },
+      'b@example.org',
+    ]);
+  });
+
+  it('throws with the binding error code, so a refusal is not silent', async () => {
+    const refusal = Object.assign(new Error('domain is not onboarded'), {
+      code: 'E_SENDER_DOMAIN_NOT_CONFIGURED',
+    });
+    const { result } = await sendWith({ to: 'x@example.org', subject: 'x' }, async () => {
+      throw refusal;
+    });
+
+    expect(result).toBeInstanceOf(Error);
+    expect((result as Error).message).toContain('E_SENDER_DOMAIN_NOT_CONFIGURED');
+  });
+
+  it('says what is missing when the binding is not there', async () => {
+    const adapter = cloudflareEmailAdapter(settings, async () => undefined)();
+    const result = await adapter
+      .sendEmail({ to: 'x@example.org', subject: 'x' })
+      .catch((error: Error) => error);
+
+    expect((result as Error).message).toContain('send_email');
   });
 });

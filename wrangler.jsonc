@@ -51,6 +51,15 @@
 	"images": {
 		"binding": "IMAGES"
 	},
+	// Cloudflare Email Sending, for the admin password-reset mail. A Worker
+	// cannot open an SMTP socket, so nodemailer does not work here. Inert
+	// until EMAIL_FROM names a sender on an onboarded domain; see
+	// src/payload/email.ts.
+	"send_email": [
+		{
+			"name": "EMAIL"
+		}
+	],
 	// The daily revalidation of the impact figures, at the same hour the
 	// Vercel cron ran it. A cron trigger calls `scheduled`, not a URL.
 	"triggers": {
