@@ -26,7 +26,7 @@
  * written down here, so a new collection does not quietly break it.
  */
 
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { getPayload } from 'payload';
@@ -67,6 +67,23 @@ function literal(value: unknown): string {
 }
 
 async function main() {
+  // Since the cutover (2026-11-29) D1 is the live database, and --apply
+  // clears every table before loading Neon into it: everything written on
+  // the live site since — edits, sessions, converted password hashes —
+  // would be gone. It takes a second, deliberate flag.
+  const liveOnD1 = /"DB_DRIVER"\s*:\s*"d1"/.test(
+    readFileSync(path.resolve(process.cwd(), 'wrangler.jsonc'), 'utf8'),
+  );
+  if (apply && liveOnD1 && !process.argv.includes('--overwrite-live-d1')) {
+    console.error(
+      'D1 is the live database (wrangler.jsonc: DB_DRIVER=d1). --apply would replace\n' +
+        'everything written on the site since the cutover with Neon’s older copy.\n' +
+        'If that is really what you want, add --overwrite-live-d1. To restore D1\n' +
+        'to an earlier moment instead, use Time Travel (docs/RESTORE.md).',
+    );
+    process.exit(1);
+  }
+
   // Reads Postgres, always. The adapter is switchable now, and running this
   // against D1 would mean copying D1 onto itself.
   if (process.env.DB_DRIVER?.trim() === 'd1') {
@@ -206,6 +223,22 @@ async function main() {
     const columns = Object.keys(rows[0] as Row);
     const columnList = columns.map((c) => `\`${c}\``).join(', ');
 
+    // A json/jsonb column is JSON text in SQLite whatever its value. `pg`
+    // hands back a jsonb *string* as a plain JS string, and `literal` would
+    // write it bare — `en` instead of `"en"` — which D1 then cannot parse.
+    // That is how the admin's locale preference broke the dashboard after
+    // the first copy. So these columns are stringified by type, not by value.
+    const { rows: typed } = await sql(
+      `select column_name from information_schema.columns
+       where table_schema = 'public' and table_name = '${table}'
+         and data_type in ('json', 'jsonb')`,
+    );
+    const jsonColumns = new Set((typed as Row[]).map((r) => String(r.column_name)));
+    const value = (column: string, v: unknown) =>
+      jsonColumns.has(column) && v !== null && v !== undefined
+        ? quote(JSON.stringify(v))
+        : literal(v);
+
     // Chunked by row count and by size. D1 refuses any single statement over
     // 100 KB, and a page of rich text can be tens of KB on its own, so fifty
     // biographies in one INSERT would stop the load part-way.
@@ -216,7 +249,7 @@ async function main() {
     let tuples: string[] = [];
     let size = Buffer.byteLength(head);
     for (const row of rows as Row[]) {
-      const tuple = `(${columns.map((c) => literal(row[c])).join(', ')})`;
+      const tuple = `(${columns.map((c) => value(c, row[c])).join(', ')})`;
       const bytes = Buffer.byteLength(tuple) + 4;
       if (Buffer.byteLength(head) + bytes > MAX_STATEMENT_BYTES) {
         console.error(
