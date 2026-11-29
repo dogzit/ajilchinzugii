@@ -168,16 +168,16 @@ Roll back with `pnpm exec wrangler deployments list` and
 - **Admin passwords stored at 600,000 rounds cannot sign in on Workers**,
   which allows at most 100,000. The config now hashes at 100,000; each
   existing account converts once with `pnpm admin:rehash:d1`, or by a reset.
-- **Backups need secrets.** The nightly job exports D1, but the repository
-  has no secrets yet: `CLOUDFLARE_API_TOKEN` (D1 read), `CLOUDFLARE_ACCOUNT_ID`,
-  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`,
-  `R2_BACKUP_BUCKET`, `R2_BUCKET`. Until then D1 Time Travel is the only
-  backup.
+- **Backups run nightly since 2026-11-29**: a D1 export to the
+  `ajilchinzugii-backup` bucket (30 daily, 12 monthly), plus D1 Time Travel.
+  The GitHub secret `CLOUDFLARE_API_TOKEN` is the broad local token; a token
+  limited to D1 read would be safer.
 - **Deploys are manual.** Nothing deploys on a push to `main`. Workers
   Builds (dashboard → the Worker → Settings → Builds) or a GitHub Actions job
   would need the `.env.deploy` values and a Cloudflare API token.
-- **Password reset needs a sender.** The `EMAIL` binding is in place; the
-  domain still has to be onboarded to Email Sending and `EMAIL_FROM` set.
+- **Password reset mail** goes through Cloudflare Email Sending from
+  `noreply@ajilchinzugii.com` (domain onboarded 2026-11-29). Sending to any
+  address needs Workers Paid; on Free only verified addresses receive it.
 
 ---
 

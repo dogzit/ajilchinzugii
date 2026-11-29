@@ -25,8 +25,8 @@ a change and where each setting lives.
 - Хайлтын систем **хаалттай**: `DEPLOY_ENV`, `NEXT_PUBLIC_ALLOW_INDEXING`
   тавигдаагүй. Нээх эсэхийг байгууллага шийднэ (7.5-р хэсэг).
 - Google Sheet холбогдоогүй — нөлөөллийн хуудас «тоо хараахан алга» төлөвтэй.
-- «Forgot password»: домэйныг Cloudflare Email Sending-д бүртгээд
-  `EMAIL_FROM` тавина (`.env.example`).
+- Шөнийн нөөцлөлт (D1 → `ajilchinzugii-backup`) болон «Forgot password»
+  и-мэйл (`noreply@ajilchinzugii.com`) 2026-11-29-нөөс ажиллаж байна.
 - Search Console, Plausible.
 - `main` руу push хийхэд **автоматаар deploy хийгддэггүй** — `pnpm deploy:cf`.
 
