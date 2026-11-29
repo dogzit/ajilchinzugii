@@ -44,19 +44,19 @@ skeptical readers: precise, sourced, no marketing fluff.
 
 ## Stack
 
-| Concern       | Choice                                                                                                                                                    |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework     | Next.js (App Router, latest stable), TypeScript strict                                                                                                    |
-| Styling       | Tailwind CSS with design tokens as CSS variables                                                                                                          |
-| i18n          | `next-intl`, routes `/mn/...` and `/en/...`, `mn` default                                                                                                 |
-| CMS           | Payload CMS 3 (runs inside the Next.js app, admin at `/admin`)                                                                                            |
-| Database      | Neon Postgres via `@payloadcms/db-postgres`, reached through Hyperdrive on Workers (direct URL for migrations). D1 (`DB_DRIVER=d1`) is prepared, not live |
-| Media storage | Cloudflare R2 via `@payloadcms/storage-s3` (S3-compatible). Never store image bytes in Postgres                                                           |
-| Impact data   | Google Sheets API v4, read-only service account, ISR daily + on-demand revalidation                                                                       |
-| Charts        | Hand-built accessible SVG (server-rendered) — no heavy chart library                                                                                      |
-| Analytics     | Plausible (or self-hosted Umami) — no cookies, no banner                                                                                                  |
-| Hosting       | Cloudflare Workers via OpenNext (`wrangler.jsonc`, `pnpm deploy:cf`); DNS and HTTPS on Cloudflare. No Vercel                                              |
-| Tests         | Vitest (unit), Playwright + @axe-core/playwright (e2e + a11y), Lighthouse CI                                                                              |
+| Concern       | Choice                                                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework     | Next.js (App Router, latest stable), TypeScript strict                                                                                                                                       |
+| Styling       | Tailwind CSS with design tokens as CSS variables                                                                                                                                             |
+| i18n          | `next-intl`, routes `/mn/...` and `/en/...`, `mn` default                                                                                                                                    |
+| CMS           | Payload CMS 3 (runs inside the Next.js app, admin at `/admin`)                                                                                                                               |
+| Database      | Cloudflare D1 via `@payloadcms/db-d1-sqlite` (`DB_DRIVER=d1` var in `wrangler.jsonc`; migrations in `src/migrations-d1`, `pnpm migrate:d1`). Neon is the read-only rollback until 2026-12-13 |
+| Media storage | Cloudflare R2 via `@payloadcms/storage-s3` (S3-compatible). Never store image bytes in Postgres                                                                                              |
+| Impact data   | Google Sheets API v4, read-only service account, ISR daily + on-demand revalidation                                                                                                          |
+| Charts        | Hand-built accessible SVG (server-rendered) — no heavy chart library                                                                                                                         |
+| Analytics     | Plausible (or self-hosted Umami) — no cookies, no banner                                                                                                                                     |
+| Hosting       | Cloudflare Workers via OpenNext (`wrangler.jsonc`, `pnpm deploy:cf`); DNS and HTTPS on Cloudflare. No Vercel                                                                                 |
+| Tests         | Vitest (unit), Playwright + @axe-core/playwright (e2e + a11y), Lighthouse CI                                                                                                                 |
 
 ## Project layout
 

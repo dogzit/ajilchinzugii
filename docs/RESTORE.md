@@ -8,14 +8,48 @@ actually run, not just written; see the test log at the end.
 
 ---
 
+## D1 — 2026-11-29-нөөс хойш / Since the move to D1
+
+Амьд сан нь Cloudflare **D1**. Доорх 1–4-р хэсэг нь Neon (Postgres)-ийн
+журам — Neon 2026-12-13 хүртэл буцаах сан хэвээр байх хугацаанд хадгалав.
+
+The live database is Cloudflare D1. Sections 1–4 below are the Neon
+procedure, kept while Neon is the rollback.
+
+**Хамгийн хурдан: Time Travel.** D1 өөрөө өөрчлөлт бүрийг хадгалдаг (Workers
+Paid дээр 30 хоног). Тодорхой цаг руу буцаах:
+
+```bash
+pnpm exec wrangler d1 time-travel info ajilchinzugii --timestamp=2026-11-29T05:00:00Z
+pnpm exec wrangler d1 time-travel restore ajilchinzugii --timestamp=2026-11-29T05:00:00Z
+```
+
+⚠ `restore` амьд санг тэр цагийн байдлаар **дарж бичнэ**. Гаргасан
+bookmark-аа тэмдэглэ — буцааж болно.
+
+**Шөнийн экспортоос** (Time Travel-ийн хугацаа өнгөрсөн бол):
+
+```bash
+aws s3 cp "s3://$R2_BACKUP_BUCKET/db/daily/YYYY-MM-DD.d1.sql.gz" . --endpoint-url "$R2_ENDPOINT"
+gunzip YYYY-MM-DD.d1.sql.gz
+# Эхлээд шинэ сан руу сэргээж шалга / restore into a new database first:
+pnpm exec wrangler d1 create ajilchinzugii-restore
+pnpm exec wrangler d1 execute ajilchinzugii-restore --remote --file YYYY-MM-DD.d1.sql
+```
+
+Зөв бол `wrangler.jsonc` → `d1_databases` дахь `database_id`-г шинэ сангаар
+солиод `pnpm deploy:cf`.
+
+---
+
 ## 0. Юу хаана байдаг вэ / What is where
 
-| Юу                            | Хаана                                                |
-| ----------------------------- | ---------------------------------------------------- |
-| Өгөгдлийн сан (өдөр тутам)    | `s3://$R2_BACKUP_BUCKET/db/daily/YYYY-MM-DD.dump.gz` |
-| Өгөгдлийн сан (сар бүр)       | `s3://$R2_BACKUP_BUCKET/db/monthly/YYYY-MM.dump.gz`  |
-| Зураг, файл (долоо хоног бүр) | `s3://$R2_BACKUP_BUCKET/media/...`                   |
-| Ажиллаж буй зургийн bucket    | `s3://$R2_BUCKET/...`                                |
+| Юу                            | Хаана                                                               |
+| ----------------------------- | ------------------------------------------------------------------- |
+| Өгөгдлийн сан (өдөр тутам)    | `s3://$R2_BACKUP_BUCKET/db/daily/YYYY-MM-DD.d1.sql.gz` (D1 экспорт) |
+| Өгөгдлийн сан (сар бүр)       | `s3://$R2_BACKUP_BUCKET/db/monthly/YYYY-MM.d1.sql.gz`               |
+| Зураг, файл (долоо хоног бүр) | `s3://$R2_BACKUP_BUCKET/media/...`                                  |
+| Ажиллаж буй зургийн bucket    | `s3://$R2_BUCKET/...`                                               |
 
 Хадгалах хугацаа: **30 өдрийн өдөр тутмын**, **12 сарын сар тутмын**.
 Нөөц нь **тусдаа bucket**-д байна — үндсэн bucket устсан ч нөөц үлдэнэ.

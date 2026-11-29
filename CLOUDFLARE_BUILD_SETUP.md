@@ -122,14 +122,17 @@ so you cannot open indexing on a test deployment by accident.
 Migrations are **not** run by the Workers build. `drizzle-kit` is stubbed out
 of the bundle, because a running site never generates schema.
 
-Run them from a machine with `DATABASE_URL_UNPOOLED`:
+The live database is D1. Apply a migration before deploying the code that
+needs it:
 
 ```bash
-pnpm migrate
+pnpm migrate:d1          # src/migrations-d1 → the live D1
+pnpm migrate:status:d1
 ```
 
-The database is shared by local, CI and production, so a migration applies
-everywhere at once.
+`pnpm migrate` without the suffix still targets Neon, which is the rollback
+until 2026-12-13 and no longer live. `.env.local` points at Neon, so local
+development and the seed scripts no longer touch the live data.
 
 ---
 
@@ -158,10 +161,18 @@ Roll back with `pnpm exec wrangler deployments list` and
 
 ## Known gaps
 
-- **D1 is not live.** The binding exists and the schema is applied, but it
-  holds no rows; `DB_DRIVER` is unset, so the Worker reads Neon through
-  Hyperdrive. The move is `pnpm copy:d1 --apply`, then a build and deploy
-  with `DB_DRIVER=d1`, tested on a preview version before it is promoted.
+- **D1 is live since 2026-11-29** (version 0a6cb328). Rollback to Neon is
+  `pnpm exec wrangler rollback 9db40901-dcb9-45b2-a0b8-f1855297a303`, but
+  anything written to D1 since would stay behind in D1. Neon, Hyperdrive and
+  the `DATABASE_URL*` secrets can go after 2026-12-13.
+- **Admin passwords stored at 600,000 rounds cannot sign in on Workers**,
+  which allows at most 100,000. The config now hashes at 100,000; each
+  existing account converts once with `pnpm admin:rehash:d1`, or by a reset.
+- **Backups need secrets.** The nightly job exports D1, but the repository
+  has no secrets yet: `CLOUDFLARE_API_TOKEN` (D1 read), `CLOUDFLARE_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`,
+  `R2_BACKUP_BUCKET`, `R2_BUCKET`. Until then D1 Time Travel is the only
+  backup.
 - **Deploys are manual.** Nothing deploys on a push to `main`. Workers
   Builds (dashboard → the Worker → Settings → Builds) or a GitHub Actions job
   would need the `.env.deploy` values and a Cloudflare API token.
@@ -173,7 +184,8 @@ Roll back with `pnpm exec wrangler deployments list` and
 ## Rollback
 
 `pnpm exec wrangler rollback <version-id>` restores an earlier Worker
-version. The database, the media bucket and all content stay where they
-are, so a rollback changes code only.
+version. `DB_DRIVER` is a var, so it belongs to the version: rolling back to
+a version from before 2026-11-29 also takes the site back to Neon. For data,
+use D1 Time Travel (`docs/RESTORE.md`).
 
 Vercel is gone, so pointing DNS back at it is no longer a way back.

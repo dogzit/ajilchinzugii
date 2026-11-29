@@ -15,15 +15,16 @@
 Програмист хэн нэгний хувийн данс ашиглаагүй. Доорх данс бүр **таных**, та
 нууц үгээ хэзээ ч солиж, хандалтыг хаах боломжтой.
 
-| Үйлчилгээ                 | Юунд хэрэглэдэг                                       | Хаана нэвтрэх                    |
-| ------------------------- | ----------------------------------------------------- | -------------------------------- |
-| **GitHub**                | Кодын сан, автомат шалгалт, шөнийн нөөцлөлт           | github.com/dogzit/ajilchinzugii  |
-| **Cloudflare Workers**    | Сайтыг байршуулах (hosting), домэйн, DNS, HTTPS, cron | dash.cloudflare.com → Workers    |
-| **Neon**                  | Postgres өгөгдлийн сан (бүх текст, судалгаа, бодлого) | console.neon.tech                |
-| **Cloudflare R2**         | Зураг, PDF файлын сан + нөөцийн тусдаа bucket         | dash.cloudflare.com → R2         |
-| **Google Cloud**          | Хүснэгт уншдаг service account                        | console.cloud.google.com         |
-| **Google Search Console** | Хайлтад хэрхэн харагдахыг хянах                       | search.google.com/search-console |
-| **Plausible**             | Зочдын тоолуур (cookie-гүй)                           | plausible.io                     |
+| Үйлчилгээ                 | Юунд хэрэглэдэг                                          | Хаана нэвтрэх                    |
+| ------------------------- | -------------------------------------------------------- | -------------------------------- |
+| **GitHub**                | Кодын сан, автомат шалгалт, шөнийн нөөцлөлт              | github.com/dogzit/ajilchinzugii  |
+| **Cloudflare Workers**    | Сайтыг байршуулах (hosting), домэйн, DNS, HTTPS, cron    | dash.cloudflare.com → Workers    |
+| **Cloudflare D1**         | Өгөгдлийн сан (бүх текст, судалгаа, бодлого)             | dash.cloudflare.com → D1         |
+| **Neon**                  | Хуучин Postgres сан — 2026-12-13 хүртэл буцаах зорилгоор | console.neon.tech                |
+| **Cloudflare R2**         | Зураг, PDF файлын сан + нөөцийн тусдаа bucket            | dash.cloudflare.com → R2         |
+| **Google Cloud**          | Хүснэгт уншдаг service account                           | console.cloud.google.com         |
+| **Google Search Console** | Хайлтад хэрхэн харагдахыг хянах                          | search.google.com/search-console |
+| **Plausible**             | Зочдын тоолуур (cookie-гүй)                              | plausible.io                     |
 
 > **Нууц үг, түлхүүрүүд** кодын санд хэзээ ч ороогүй. Тэдгээр нь зөвхөн
 > Cloudflare Worker-ийн secret болон GitHub-ийн «Secrets» хэсэгт хадгалагдана.
@@ -181,13 +182,13 @@ APA болон BibTeX эшлэл **автоматаар** үүснэ.
 
 ## 10. Асуудал гарвал
 
-| Юу болов                | Юу хийх                                                                                                                 |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Сайт нээгдэхгүй         | Cloudflare → Workers & Pages → `ajilchinzugii` → Deployments, Logs-ийг хар. Өмнөх хувилбар руу: `wrangler rollback`     |
-| Тоо шинэчлэгдэхгүй      | Нөлөөлөл хуудсан дээр «Эх хүснэгтээс татах боломжгүй» анхааруулга байна уу? Хүснэгтийн багана солигдоогүй эсэхийг шалга |
-| Зураг харагдахгүй       | Cloudflare R2 дээр bucket байгаа эсэх, `R2_PUBLIC_URL` зөв эсэх                                                         |
-| Админд нэвтэрч чадахгүй | `/admin` → Forgot password (Cloudflare Email Sending, `EMAIL_FROM` тохируулсан байх ёстой — `.env.example`)             |
-| Нөөцлөлт амжилтгүй      | GitHub → Actions → Nightly backup → алдааг унш, [RESTORE.md](RESTORE.md)                                                |
+| Юу болов                | Юу хийх                                                                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Сайт нээгдэхгүй         | Cloudflare → Workers & Pages → `ajilchinzugii` → Deployments, Logs-ийг хар. Өмнөх хувилбар руу: `wrangler rollback`                                                                    |
+| Тоо шинэчлэгдэхгүй      | Нөлөөлөл хуудсан дээр «Эх хүснэгтээс татах боломжгүй» анхааруулга байна уу? Хүснэгтийн багана солигдоогүй эсэхийг шалга                                                                |
+| Зураг харагдахгүй       | Cloudflare R2 дээр bucket байгаа эсэх, `R2_PUBLIC_URL` зөв эсэх                                                                                                                        |
+| Админд нэвтэрч чадахгүй | «does not support the PBKDF2 iterations» гэвэл: `pnpm admin:rehash:d1` (DEPLOY.md, 3-р хэсэг). Нууц үгээ мартсан бол: `/admin` → Forgot password (`EMAIL_FROM` тохируулсан байх ёстой) |
+| Нөөцлөлт амжилтгүй      | GitHub → Actions → Nightly backup → алдааг унш, [RESTORE.md](RESTORE.md)                                                                                                               |
 
 **Програмистад хандахдаа:** ямар хуудсан дээр, юу дарсан, ямар алдаа гарсныг
 дэлгэцийн зурагтай нь хамт илгээнэ үү.

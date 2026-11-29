@@ -12,13 +12,13 @@ a change and where each setting lives.
 
 Сайт **амьд**: <https://ajilchinzugii.com> — Cloudflare Worker `ajilchinzugii`.
 
-| Хэсэг                            | Байдал                                                               |
-| -------------------------------- | -------------------------------------------------------------------- |
-| Сайт, домэйн (apex + www), HTTPS | Cloudflare Workers, `wrangler.jsonc`                                 |
-| Өгөгдлийн сан                    | Neon Postgres, Hyperdrive-аар дамжина. D1 бэлтгэгдсэн, ашиглагдаагүй |
-| Зураг, PDF                       | Cloudflare R2                                                        |
-| Өдөр тутмын шинэчлэл (cron)      | Cloudflare cron, 22:00 UTC = Улаанбаатарын 06:00                     |
-| Vercel                           | **Ашиглахаа больсон** — төсөл нь устсан                              |
+| Хэсэг                            | Байдал                                                                |
+| -------------------------------- | --------------------------------------------------------------------- |
+| Сайт, домэйн (apex + www), HTTPS | Cloudflare Workers, `wrangler.jsonc`                                  |
+| Өгөгдлийн сан                    | Cloudflare D1 (2026-11-29-нөөс). Neon нь 2026-12-13 хүртэл буцаах сан |
+| Зураг, PDF                       | Cloudflare R2                                                         |
+| Өдөр тутмын шинэчлэл (cron)      | Cloudflare cron, 22:00 UTC = Улаанбаатарын 06:00                      |
+| Vercel                           | **Ашиглахаа больсон** — төсөл нь устсан                               |
 
 **Дутуу үлдсэн** / still open:
 
@@ -118,16 +118,33 @@ pnpm exec wrangler secret put PAYLOAD_SECRET  # нэг утга тавих/со�
 
 ## 3. Өгөгдлийн сангийн migration
 
-Build migration ажиллуулдаггүй. Схем өөрчлөгдөх бүрт өөрийн компьютерээс:
+Build migration ажиллуулдаггүй. Амьд сан нь **D1**. Схем өөрчлөгдөх бүрт,
+шинэ кодыг байршуулахаас **өмнө**, өөрийн компьютерээс:
 
 ```bash
 pnpm install
-pnpm migrate                    # .env.local дахь direct URL-ээр ажиллана
-pnpm migrate:status             # бүгд "Yes" байх ёстой
+pnpm migrate:d1                 # src/migrations-d1 → амьд D1
+pnpm migrate:status:d1          # бүгд "Yes" байх ёстой
 ```
 
-⚠ `.env.local` дахь өгөгдлийн сан нь **ажиллаж буй сайтынх**. Migration
-шууд амьд сайтад нөлөөлнө.
+The live database is D1. Apply a migration with `pnpm migrate:d1` before
+deploying the code that needs it.
+
+`pnpm migrate` (D1-гүй) нь Neon-д ажиллана — Neon одоо амьд сан биш, зөвхөн
+2026-12-13 хүртэл буцаах зорилгоор хадгалагдана.
+
+### Админы нууц үг / Admin passwords
+
+Workers 100 000-аас дээш PBKDF2 давталтыг зөвшөөрдөггүй. 600 000 давталтаар
+хадгалагдсан нууц үгтэй данс амьд сайт дээр нэвтэрч чадахгүй. Нэг удаа
+хөрвүүлнэ (нууц үг дэлгэцэнд гарахгүй):
+
+```bash
+pnpm admin:rehash:d1
+```
+
+An account whose password is stored at 600,000 rounds cannot sign in on
+Workers; this signs in once from Node and re-saves it at 100,000.
 
 ---
 
