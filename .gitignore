@@ -17,6 +17,8 @@ dist
 # env
 .env
 .env*.local
+# production build values for scripts/deploy-cf.sh
+.env.deploy
 !.env.example
 
 # testing
