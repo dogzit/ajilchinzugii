@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFNumber, PDFString, StandardFonts } from 'pdf-lib';
 import { POST as extractPOST } from '../../src/app/api/rater/extract/route';
 import { contractWireSchema, type ContractWire } from '../../src/lib/extraction/contract';
 import { excerptMatches, normalize } from '../../src/lib/extraction/evidence';
@@ -11,7 +11,7 @@ import { geminiExtractor } from '../../src/lib/extraction/extractor';
 import { mockExtractor } from '../../src/lib/extraction/mock';
 import { redact } from '../../src/lib/extraction/redact';
 import { checkContractEvidence, extractContract } from '../../src/lib/extraction/service';
-import { docxText, ExtractionError, fileText, pdfText } from '../../src/lib/extraction/text';
+import { completeFromActualText, docxText, ExtractionError, fileText, pdfText } from '../../src/lib/extraction/text';
 import { limit } from '../../src/lib/rate-limit';
 import { evaluate, TARGET } from '../../scripts/eval-extraction';
 
@@ -219,6 +219,34 @@ describe('file → text', () => {
     const { text, pages } = await pdfText(new Uint8Array(fixture('06-tutoring.pdf')));
     expect(pages).toBe(1);
     expect(text).toContain('Сарын цалин 1,200,000 төгрөг');
+  });
+
+  it('completes a span from its ActualText only where that text is trustworthy', () => {
+    expect(completeFromActualText('Ariuntuguldur Khurelbaata', 'Ariuntuguldur Khurelbaatar')).toBe('Ariuntuguldur Khurelbaatar');
+    expect(completeFromActualText('\nFullstack Develope\n', 'Fullstack Developer')).toBe('\nFullstack Developer\n');
+    expect(completeFromActualText('Хүрэлбаата', 'Хүрэлбаатар')).toBe('Хүрэлбаатар');
+    // Figma's mis-encodings: a wrong character in the prefix, or a tail an all-Latin prefix cannot vouch for.
+    expect(completeFromActualText('Winner’s Course Cente', 'Winnerˇs Course Center')).toBe('Winner’s Course Cente');
+    expect(completeFromActualText('Software Engineer', 'Software Engineer€ ')).toBe('Software Engineer');
+    // Nothing drawn (an image's Alt) and nothing missing stay as they are.
+    expect(completeFromActualText('', 'A photo')).toBe('');
+    expect(completeFromActualText('Ulaanbaatar', 'Ulaanbaatar ')).toBe('Ulaanbaatar');
+  });
+
+  it('restores the glyph a Figma export leaves out of the drawn text', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    page.node.newFontDictionary('F1', font.ref);
+    page.node.set(PDFName.of('Contents'), doc.context.register(doc.context.stream('/Span << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Ariuntuguldur Khurelbaata) Tj ET EMC')));
+    page.node.set(PDFName.of('StructParents'), PDFNumber.of(0));
+    const root = doc.context.nextRef();
+    const span = doc.context.register(doc.context.obj({ Type: 'StructElem', S: 'Span', P: root, Pg: page.ref, K: 0, ActualText: PDFString.of('Ariuntuguldur Khurelbaatar') }));
+    doc.context.assign(root, doc.context.obj({ Type: 'StructTreeRoot', K: [span], ParentTree: doc.context.obj({ Nums: [0, [span]] }) }));
+    doc.catalog.set(PDFName.of('StructTreeRoot'), root);
+    doc.catalog.set(PDFName.of('MarkInfo'), doc.context.obj({ Marked: true }));
+    const { text } = await pdfText(await doc.save());
+    expect(text).toContain('Ariuntuguldur Khurelbaatar');
   });
 
   it('reads a Word file', () => {

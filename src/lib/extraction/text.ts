@@ -32,8 +32,40 @@ export class ExtractionError extends Error {
 
 export type DocumentText = { text: string; pages: number };
 
+/**
+ * A span's drawn text, completed from its ActualText when that text strictly
+ * extends it. Figma's PDF export draws every text frame without its last
+ * glyph ("Khurelbaata", "gmail.co") and keeps the full string only in
+ * ActualText — which it often mis-encodes ("Winnerˇs", "Engineer€"). So the
+ * drawn text stays the source, and only a missing tail is taken.
+ */
+export function completeFromActualText(drawn: string, actual: string): string {
+  const d = drawn.replace(/\s+/g, '');
+  const a = actual.replace(/\s+/g, '');
+  if (!d || a.length <= d.length || !a.startsWith(d)) return drawn;
+  // A matching prefix with a character past Latin-1 proves the encoding; an
+  // all-Latin prefix proves nothing, so the tail may then only hold characters
+  // every encoding writes the same (Figma's no-break space reads as "€").
+  if (!/[^\x00-\xff]/.test(d) && /[^\x21-\x7e\xa1-\xff]/.test(a.slice(d.length))) return drawn;
+  let at = 0;
+  for (let seen = 0; seen < d.length; at += 1) if (!/\s/.test(actual[at]!)) seen += 1;
+  const [, body, end] = drawn.match(/^([\s\S]*?)(\s*)$/)!;
+  return body + actual.slice(at).trimEnd() + end;
+}
+
+type StructNode = { alt?: string; type?: string; id?: string; children?: StructNode[] };
+
+/** Marked-content id → the ActualText the structure tree gives its element. */
+function actualTextById(node: StructNode | null, found = new Map<string, string>()): Map<string, string> {
+  for (const child of node?.children ?? []) {
+    if (child.type === 'content' && child.id && node!.alt) found.set(child.id, node!.alt);
+    else actualTextById(child, found);
+  }
+  return found;
+}
+
 export async function pdfText(bytes: Uint8Array): Promise<DocumentText> {
-  const { extractText, getDocumentProxy } = await import('unpdf');
+  const { getDocumentProxy } = await import('unpdf');
   let pdf;
   try {
     pdf = await getDocumentProxy(bytes);
@@ -41,8 +73,28 @@ export async function pdfText(bytes: Uint8Array): Promise<DocumentText> {
     throw new ExtractionError('unreadable');
   }
   if (pdf.numPages > MAX_PAGES) throw new ExtractionError('too_many_pages');
-  const { text, totalPages } = await extractText(pdf, { mergePages: false });
-  return { text: (text as string[]).map((page, i) => `[${i + 1}]\n${page}`).join('\n\n'), pages: totalPages };
+  const pages: string[] = [];
+  for (let n = 1; n <= pdf.numPages; n += 1) {
+    const page = await pdf.getPage(n);
+    const [tree, content] = await Promise.all([
+      page.getStructTree().catch(() => null),
+      page.getTextContent({ includeMarkedContent: true }),
+    ]);
+    const actual = actualTextById(tree as StructNode | null);
+    // One buffer per open marked-content span; a closing span is completed, then joins its parent.
+    const open = [{ id: null as string | null, text: '' }];
+    for (const item of content.items) {
+      if ('str' in item) open.at(-1)!.text += item.str + (item.hasEOL ? '\n' : '');
+      else if (item.type !== 'endMarkedContent') open.push({ id: item.id ?? null, text: '' });
+      else if (open.length > 1) {
+        const span = open.pop()!;
+        const full = span.id ? actual.get(span.id) : undefined;
+        open.at(-1)!.text += full ? completeFromActualText(span.text, full) : span.text;
+      }
+    }
+    pages.push(open.map((span) => span.text).join(''));
+  }
+  return { text: pages.map((page, i) => `[${i + 1}]\n${page}`).join('\n\n'), pages: pdf.numPages };
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
