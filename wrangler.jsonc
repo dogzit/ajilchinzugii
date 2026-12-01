@@ -83,7 +83,11 @@
 	// rollback takes the database choice back with the code.
 	// scripts/deploy-cf.sh reads it from here so the build matches.
 	"vars": {
-		"DB_DRIVER": "d1"
+		"DB_DRIVER": "d1",
+		// The model the raters read documents with (src/lib/llm/gemini.ts); the key is a secret.
+		"GEMINI_MODEL": "gemini-3.5-flash-lite",
+		// The PRIVATE bucket for opted-in, encrypted case files; never the public media bucket.
+		"CASE_FILES_BUCKET": "ajilchinzugii-cases"
 	},
   // Postgres on Neon is still the live database; this is the target of the
   // move. `DB_DRIVER=d1` is what actually selects it (src/payload.config.ts),
