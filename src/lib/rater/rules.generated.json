@@ -18,7 +18,14 @@
         "max": 100
       }
     },
-    "p1_cap": 10
+    "p1_cap": 10,
+    "levels": [
+      75,
+      58,
+      40,
+      11,
+      1
+    ]
   },
   "escalation": {
     "response_hours": {
@@ -256,8 +263,7 @@
       "title_en": "Rotating shifts away from home",
       "applies_to": "minor",
       "inputs": [
-        "document",
-        "questionnaire"
+        "document"
       ],
       "article": "92.10",
       "check": "No roster (shift-rotation, вахт) work.",
@@ -281,8 +287,7 @@
       "title_en": "Work trips",
       "applies_to": "minor",
       "inputs": [
-        "document",
-        "questionnaire"
+        "document"
       ],
       "article": "143.3",
       "check": "No work trips, except in arts, sports or commercials (job categories marked trips_exempt).",

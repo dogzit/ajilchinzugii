@@ -6,7 +6,7 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { EvidenceQuote } from '@/components/ui/evidence-quote';
 import { Icon } from '@/components/ui/icon';
 import { Pill } from '@/components/ui/pill';
-import { ScoreGauge } from '@/components/ui/score-gauge';
+import { LevelScale } from '@/components/ui/level-scale';
 import { VerdictBadge } from '@/components/ui/verdict-badge';
 import type { CvProfile, CvRating, CvResult } from '@/lib/cv/engine';
 import { fill, renderDetail } from '@/lib/rater/present';
@@ -244,7 +244,7 @@ function CvResults({
     <div className="mx-auto grid max-w-[46rem] gap-6">
       <h1 className="sr-only">{t.results.title}</h1>
       <section className="border-border bg-surface rounded-3xl border px-6 py-8">
-        <ScoreGauge score={rating.score} verdict={rating.verdict} verdictLabel={t.results.verdictLong[rating.verdict]} outOf={raterT.results.outOf} />
+        <LevelScale level={rating.level} levels={t.results.levels} />
       </section>
       {rating.unverified ? (
         <p role="note" className="border-score-amber bg-surface text-ink flex gap-3 rounded-2xl border-s-4 px-4 py-3 text-sm">

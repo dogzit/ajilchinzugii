@@ -10,7 +10,7 @@ import { Choice, TextField, toNumber, YesNo } from './inputs';
 import type { CategoryOption, RaterMessages } from './types';
 
 /**
- * The spec's 15 questions, one per screen. Back keeps every answer; nothing
+ * The questionnaire's 14 questions, one per screen. Back keeps every answer; nothing
  * is required, because "I don't know" is an answer the engine understands.
  * Focus moves to each new question's heading, so a screen reader announces
  * it and the keyboard starts from the top.
@@ -131,15 +131,6 @@ export function Questionnaire({
           {a.extra === 'yes' ? (
             <TextField type="number" inputMode="decimal" min={0} max={100} step={0.5} label={t.q7.hours} value={str(a.extraHours)} onChange={(v) => onChange({ extraHours: toNumber(v) })} />
           ) : null}
-        </div>
-      ),
-    },
-    q8: {
-      title: t.q8.title,
-      body: (
-        <div className="grid gap-8">
-          <YesNo legend={t.q8.roster} labels={yn} value={a.roster} onChange={(roster) => onChange({ roster })} />
-          <YesNo legend={t.q8.trips} labels={yn} value={a.trips} onChange={(trips) => onChange({ trips })} />
         </div>
       ),
     },

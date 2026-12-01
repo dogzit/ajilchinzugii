@@ -29,6 +29,10 @@ export const cvRuleSetSchema = z.object({
     start: z.literal(100),
     bands: z.object({ red: band, yellow: band, green: band }),
     p1_cap: z.number().int().positive(),
+    levels: z
+      .array(z.number().int().min(1).max(100))
+      .length(5)
+      .refine((l) => l.every((min, i) => i === 0 || min < l[i - 1]!) && l.at(-1) === 1, 'levels must fall to 1'),
   }),
   experience_levels: z.array(z.string()),
   skills: z.record(z.string(), z.array(z.string())),

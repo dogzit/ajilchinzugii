@@ -126,6 +126,15 @@ describe('score invariants', () => {
     for (const r of ratings.filter((x) => x.verdict === 'green')) expect(r.score).toBe(100);
   });
 
+  it('the level follows the verdict: green 1, yellow 2–3, red 4–5, P1 5; and every level is reached', () => {
+    const allowed = { green: [1], yellow: [2, 3], red: [4, 5] };
+    for (const r of ratings) {
+      expect(allowed[r.verdict]).toContain(r.level);
+      if (r.p1) expect(r.level).toBe(5);
+    }
+    expect(new Set(ratings.map((r) => r.level)).size).toBe(5);
+  });
+
   it('the random inputs reach every verdict (the properties are not vacuous)', () => {
     const seen = new Set(ratings.map((r) => r.verdict));
     expect(seen).toEqual(new Set(['red', 'yellow', 'green']));

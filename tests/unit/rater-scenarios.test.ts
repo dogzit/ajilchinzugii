@@ -70,8 +70,9 @@ describe('the minimum-wage date switch', () => {
 
 describe('the questionnaire mapping', () => {
   it('turns "don\'t know" into unknown, never into a value', () => {
-    const f = answersToFields({ ...adultAnswers(), roster: 'unknown', canQuit: 'unknown', written: 'unknown' });
-    expect(f.schedule.roster_work).toBeNull();
+    const f = answersToFields({ ...adultAnswers(), extra: 'unknown', canQuit: 'unknown', written: 'unknown' });
+    expect(f.schedule.overtime_allowed).toBeNull();
+    expect(f.extra_hours_per_week).toBeNull();
     expect(f.can_quit).toBeNull();
     expect(f.written_contract).toBeNull();
   });

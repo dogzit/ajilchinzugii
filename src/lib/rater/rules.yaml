@@ -36,6 +36,10 @@ law_en: "Labour Law of Mongolia (revised 2021)"
 # failed rule, the smaller `unknown` when the answer is not known — then
 # clamped into the verdict's band (red 1–39, yellow 40–74, green 75–100).
 # Any P1 trigger caps the score at 10.
+#
+# The number is not shown. The reader sees one of five levels, best first;
+# `levels` is the lowest score of each: 1 is all green (100), 2 and 3 split
+# the yellow band, 4 is red, 5 is red at the P1 cap or below.
 score:
   start: 100
   bands:
@@ -43,6 +47,7 @@ score:
     yellow: { min: 40, max: 74 }
     green: { min: 75, max: 100 }
   p1_cap: 10
+  levels: [75, 58, 40, 11, 1]
 
 escalation:
   # Response time per priority, in hours.
@@ -173,7 +178,7 @@ rules:
     title_mn: "Вахтын ажил"
     title_en: "Rotating shifts away from home"
     applies_to: minor
-    inputs: [document, questionnaire]
+    inputs: [document]
     article: "92.10"
     check: "No roster (shift-rotation, вахт) work."
     severity_if_fail: red
@@ -191,7 +196,7 @@ rules:
     title_mn: "Томилолт"
     title_en: "Work trips"
     applies_to: minor
-    inputs: [document, questionnaire]
+    inputs: [document]
     article: "143.3"
     check: "No work trips, except in arts, sports or commercials (job categories marked trips_exempt)."
     severity_if_fail: red

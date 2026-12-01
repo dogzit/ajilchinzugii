@@ -16,7 +16,14 @@
         "max": 100
       }
     },
-    "p1_cap": 10
+    "p1_cap": 10,
+    "levels": [
+      75,
+      58,
+      40,
+      11,
+      1
+    ]
   },
   "experience_levels": [
     "none",

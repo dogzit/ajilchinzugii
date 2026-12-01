@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { normalize } from '../extraction/evidence';
 import { ruleSet as contractRuleSet, type RuleSet } from '../rater/rule-set';
-import { computeScore } from '../rater/score';
+import { computeScore, scoreLevel, type Level } from '../rater/score';
 import { worstVerdict, type Verdict, verdictRank } from '../rater/verdict';
 import type { Detail, Status } from '../rater/engine';
 import type { CvExtraction } from './extraction';
@@ -45,6 +45,7 @@ export type CvRating = {
   results: CvResult[];
   verdict: Verdict;
   score: number;
+  level: Level;
   unverified: boolean;
   suggestions: { excerpt: string; suggestion: string }[];
 };
@@ -154,11 +155,13 @@ export function rateCv(input: CvInput, set: CvRuleSet = currentCvRuleSet, contra
   results.sort((a, b) => verdictRank[b.verdict] - verdictRank[a.verdict] || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   const verdict = worstVerdict(results.map((r) => r.verdict));
   const weights = new Map(set.rules.map((r) => [r.id, r.score_weight]));
+  const score = computeScore(results.map((r) => ({ status: r.status, weight: weights.get(r.id)! })), verdict, false, set.score);
   return {
     ruleSetVersion: set.version,
     results,
     verdict,
-    score: computeScore(results.map((r) => ({ status: r.status, weight: weights.get(r.id)! })), verdict, false, set.score),
+    score,
+    level: scoreLevel(score, set.score.levels),
     unverified: set.rules.some((r) => !r.staff_verified),
     suggestions: input.cv.suggestions,
   };

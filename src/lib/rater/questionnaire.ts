@@ -2,8 +2,9 @@ import { emptyFields, type payUnits } from './blank';
 import type { ContractFields } from './fields';
 
 /**
- * The no-contract path: the spec's 15 questions, and how each answer lands
- * in the engine's fields. One question per screen; a screen may hold the
+ * The no-contract path: the spec's questions, and how each answer lands
+ * in the engine's fields. The spec's Q8 (rotating shifts, work trips) is not
+ * asked, so M06 and M07 are rated from a document only. One question per screen; a screen may hold the
  * parts of one question (Q4 asks about the contract, its type, the
  * signatures, the copy and the start date).
  *
@@ -42,9 +43,6 @@ export type Answers = {
   // Q7
   extra: YesNo | null;
   extraHours: number | null;
-  // Q8
-  roster: YesNo | null;
-  trips: YesNo | null;
   // Q9
   payAmount: number | null;
   payUnit: PayUnit | null;
@@ -73,7 +71,6 @@ export const QUESTIONS = [
   { id: 'q5', fields: ['daysPerWeek'] },
   { id: 'q6', fields: ['startTime', 'endTime', 'breakMinutes'] },
   { id: 'q7', fields: ['extra', 'extraHours'] },
-  { id: 'q8', fields: ['roster', 'trips'] },
   { id: 'q9', fields: ['payAmount', 'payUnit', 'hoursPerUnit'] },
   { id: 'q10', fields: ['payFrequency', 'fixedDates'] },
   { id: 'q11', fields: ['trial', 'trialLength', 'trialUnit', 'trialPaid'] },
@@ -101,8 +98,6 @@ export function emptyAnswers(): Answers {
     breakMinutes: null,
     extra: null,
     extraHours: null,
-    roster: null,
-    trips: null,
     payAmount: null,
     payUnit: null,
     hoursPerUnit: null,
@@ -169,8 +164,6 @@ export function answersToFields(a: Answers): ContractFields {
   f.schedule.lunch_break_min = a.breakMinutes;
   f.schedule.overtime_allowed = yn(a.extra);
   f.extra_hours_per_week = a.extra === 'no' ? 0 : a.extra === 'yes' ? a.extraHours : null;
-  f.schedule.roster_work = yn(a.roster);
-  f.schedule.business_trips = yn(a.trips);
 
   f.pay.unit = a.payUnit;
   f.pay.amount = a.payUnit === 'in_kind' ? null : a.payAmount;

@@ -18,7 +18,7 @@ function minorAnswers(change: Partial<Answers> = {}): Answers {
     dob: '2010-03-14', category: 'cafe_restaurant', employer: 'company', written: 'yes', contractType: 'employment',
     signedSelf: 'yes', signedEmployer: 'yes', signedGuardian: 'yes', copy: 'yes', start: '2026-09-01',
     daysPerWeek: 5, startTime: '09:00', endTime: '15:00', breakMinutes: 0, extra: 'no',
-    roster: 'no', trips: 'no', payAmount: 7000, payUnit: 'hour', payFrequency: 'twice_month', fixedDates: 'yes',
+    payAmount: 7000, payUnit: 'hour', payFrequency: 'twice_month', fixedDates: 'yes',
     trial: 'no', deductions: 'no', idKept: 'no', canQuit: 'yes', injured: 'no',
     ...change,
   } as Answers;

@@ -7,7 +7,7 @@ import { SaveToAccount } from '@/components/accounts/save-to-account';
 import type { AccountMessages } from '@/components/accounts/sign-up-gate';
 import { EvidenceQuote } from '@/components/ui/evidence-quote';
 import { Icon } from '@/components/ui/icon';
-import { ScoreGauge } from '@/components/ui/score-gauge';
+import { LevelScale } from '@/components/ui/level-scale';
 import { VerdictBadge } from '@/components/ui/verdict-badge';
 import type { Rating, RuleResult } from '@/lib/rater/engine';
 import type { ContractFields } from '@/lib/rater/fields';
@@ -18,7 +18,7 @@ import type { RaterMessages, RuleText } from './types';
 export type RatingRequestBody = { fields: ContractFields; actual?: ContractFields; corrected?: string[] };
 
 /**
- * The result: the score and the verdict first, the 108 line at once on a P1,
+ * The result: its level first, the 108 line at once on a P1,
  * then the items — red, then yellow, then the passed rules folded away. Each
  * item gives its verdict in words, the explanation from rules.yaml word for
  * word, the article, and the excerpt it was read from.
@@ -54,12 +54,7 @@ export function RatingView({
     <div className="mx-auto grid max-w-[46rem] gap-6">
       <h2 className="sr-only">{r.title}</h2>
       <section className="border-border bg-surface rounded-3xl border px-6 py-8">
-        <ScoreGauge
-          score={rating.score}
-          verdict={rating.verdict}
-          verdictLabel={r.verdictLong[rating.verdict]}
-          outOf={r.outOf}
-        />
+        <LevelScale level={rating.level} levels={r.levels} />
         <p className="num text-ink-muted mt-5 text-center text-xs">
           {fill(r.ruleSet, { version: rating.ruleSetVersion, date: rating.ratedOn })}
         </p>

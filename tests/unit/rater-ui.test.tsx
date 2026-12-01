@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EvidenceQuote } from '../../src/components/ui/evidence-quote';
 import { FileDrop } from '../../src/components/ui/file-drop';
-import { ScoreGauge } from '../../src/components/ui/score-gauge';
+import { LevelScale } from '../../src/components/ui/level-scale';
 import { Stepper } from '../../src/components/ui/stepper';
 import { VerdictBadge } from '../../src/components/ui/verdict-badge';
 
@@ -24,25 +24,26 @@ describe('VerdictBadge', () => {
   });
 });
 
-describe('ScoreGauge', () => {
-  it('shows the number as text in ink, with the verdict word', () => {
-    render(<ScoreGauge score={24} verdict="red" verdictLabel="Улаан" outOf="100-аас" />);
-    expect(screen.getByText('24')).toHaveClass('text-ink');
-    expect(screen.getByText('Улаан')).toBeInTheDocument();
-    expect(screen.getByText('100-аас')).toBeInTheDocument();
+const levels = {
+  1: { label: 'Хууль тогтоомжид нийцсэн', definition: 'def-a' },
+  2: { label: 'Бага зэргийн дутагдалтай', definition: 'def-b' },
+  3: { label: 'Ихээхэн дутагдалтай', definition: 'def-c' },
+  4: { label: 'Хууль тогтоомж зөрчсөн', definition: 'def-d' },
+  5: { label: 'Ноцтой зөрчилтэй', definition: 'def-e' },
+};
+
+describe('LevelScale', () => {
+  it('names every level, marks the current one, and shows no number', () => {
+    const { container } = render(<LevelScale level={4} levels={levels} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Хууль тогтоомж зөрчсөн');
+    expect(screen.getByText('def-d')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\d/);
   });
 
-  it('clamps to 1–100', () => {
-    const { container } = render(
-      <ScoreGauge score={140} verdict="green" verdictLabel="Ногоон" outOf="/100" />,
-    );
-    expect(container.querySelector('[data-score]')).toHaveAttribute('data-score', '100');
-  });
-
-  it('colours the arc from tokens, never a hex', () => {
-    const { container } = render(
-      <ScoreGauge score={50} verdict="yellow" verdictLabel="Шар" outOf="/100" />,
-    );
+  it('colours the scale from tokens, never a hex', () => {
+    const { container } = render(<LevelScale level={3} levels={levels} />);
+    expect(container.innerHTML).toContain('var(--score-');
     expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}\b/i);
   });
 });

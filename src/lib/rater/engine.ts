@@ -15,7 +15,7 @@ import {
 } from './derive';
 import type { ContractFields } from './fields';
 import { ruleSet as currentRuleSet, type Priority, type Rule, type RuleSet } from './rule-set';
-import { computeScore, type ScoreItem } from './score';
+import { computeScore, scoreLevel, type Level, type ScoreItem } from './score';
 import { verdictRank, worstVerdict, type Verdict } from './verdict';
 
 /**
@@ -57,7 +57,9 @@ export type Rating = {
   /** Rules this input cannot speak to (e.g. annual leave in the questionnaire). Never shown as green. */
   notChecked: string[];
   verdict: Verdict;
+  /** Kept for the saved history and the tests; the reader sees `level`, never the number. */
   score: number;
+  level: Level;
   priority: Priority | null;
   p1: boolean;
   /** True while any rule used is not lawyer-verified: the results page says so. */
@@ -669,13 +671,16 @@ function summarize(evaluation: Evaluation, ratingDate: string, set: RuleSet): Ra
   const items: ScoreItem[] = sorted.map((r) => ({ status: r.status, weight: weights.get(r.id)! }));
   const used = new Set(sorted.map((r) => r.id));
 
+  const score = computeScore(items, verdict, p1, set.score);
+
   return {
     ruleSetVersion: set.version,
     ratedOn: ratingDate,
     results: sorted,
     notChecked,
     verdict,
-    score: computeScore(items, verdict, p1, set.score),
+    score,
+    level: scoreLevel(score, set.score.levels),
     priority,
     p1,
     unverified: set.rules.some((rule) => used.has(rule.id) && !rule.lawyer_verified),

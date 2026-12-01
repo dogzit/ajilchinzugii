@@ -21,7 +21,15 @@ export type ScoreConfig = {
   start: number;
   bands: Record<Verdict, { min: number; max: number }>;
   p1_cap: number;
+  /** The lowest score of each of the five levels, best first. */
+  levels: number[];
 };
+
+/** What the reader sees instead of the number: 1 (best) to 5 (worst). */
+export type Level = 1 | 2 | 3 | 4 | 5;
+
+export const scoreLevel = (score: number, levels: number[]): Level =>
+  (levels.findIndex((min) => score >= min) + 1) as Level;
 
 export function computeScore(items: ScoreItem[], verdict: Verdict, p1: boolean, config: ScoreConfig): number {
   const raw = items.reduce(

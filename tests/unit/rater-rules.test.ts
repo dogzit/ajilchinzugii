@@ -96,10 +96,10 @@ const table: Table = {
     unknown: [c('not stated', minor((f) => { f.schedule.overtime_allowed = null; f.extra_hours_per_week = null; }))],
   },
   M06_ROSTER_WORK: {
-    pass: [c('none', minorDoc()), c('none, questionnaire', minorAnswers(() => {})), c('none, 17', minor((f) => (f.worker.date_of_birth = '2009-02-02')))],
+    pass: [c('none', minorDoc()), c('none, 17', minor((f) => (f.worker.date_of_birth = '2009-02-02'))), c('none, 15', minor((f) => (f.worker.date_of_birth = '2011-02-02')))],
     fail: [
       c('roster work', minor((f) => (f.schedule.roster_work = true))),
-      c('roster, questionnaire', minorAnswers((f) => (f.schedule.roster_work = true))),
+      c('roster, 17', minor((f) => { f.worker.date_of_birth = '2009-02-02'; f.schedule.roster_work = true; })),
       c('roster, 15', minor((f) => { f.worker.date_of_birth = '2011-02-02'; f.schedule.roster_work = true; })),
     ],
     unknown: [c('not stated', minor((f) => (f.schedule.roster_work = null)))],
@@ -108,7 +108,7 @@ const table: Table = {
     pass: [
       c('no trips', minorDoc()),
       c('trips, but commercials', minor((f) => { f.schedule.business_trips = true; f.job_category = 'arts_sports_ads'; })),
-      c('no trips, questionnaire', minorAnswers(() => {})),
+      c('no trips, 17', minor((f) => (f.worker.date_of_birth = '2009-02-02'))),
     ],
     fail: [
       c('trips, café', minor((f) => (f.schedule.business_trips = true))),
@@ -334,6 +334,17 @@ describe('G03 on the questionnaire', () => {
     const rating = rate(adultAnswersFields(), RATED_ON);
     expect(rating.notChecked).toContain('G03_REQUIRED_TERMS');
     expect(rating.results.find((r) => r.id === 'G03_REQUIRED_TERMS')).toBeUndefined();
+  });
+});
+
+// The questionnaire no longer asks about rotating shifts or work trips.
+describe('M06 and M07 on the questionnaire', () => {
+  it('are listed as not checked, so the missing question never turns a result yellow', () => {
+    const rating = rate(minorAnswers(() => {}), RATED_ON);
+    for (const id of ['M06_ROSTER_WORK', 'M07_BUSINESS_TRIPS']) {
+      expect(rating.notChecked).toContain(id);
+      expect(rating.results.find((r) => r.id === id)).toBeUndefined();
+    }
   });
 });
 

@@ -9,7 +9,7 @@
       "title": "How would you like to check your job?",
       "lead": "Pick one of three ways. No sign-in needed.",
       "questionnaireTitle": "Answer questions",
-      "questionnaireBody": "If you have no written contract. 15 questions, about 5 minutes.",
+      "questionnaireBody": "If you have no written contract. 14 questions, about 5 minutes.",
       "pasteTitle": "Paste the contract text",
       "pasteBody": "Copy your contract and paste it in.",
       "uploadTitle": "Add a photo or a file",
@@ -82,11 +82,6 @@
       "extra": "Do you work extra hours?",
       "hours": "About how many extra hours a week?"
     },
-    "q8": {
-      "title": "Do you work rotating shifts away from home, or go on work trips?",
-      "roster": "Do you work rotating shifts away from home (вахт)?",
-      "trips": "Are you sent on work trips to another city or aimag?"
-    },
     "q9": {
       "title": "How much are you paid, and per what?",
       "amount": "Amount (₮)",
@@ -140,16 +135,17 @@
     },
     "results": {
       "title": "Your result",
-      "outOf": "out of 100",
       "verdict": {
         "red": "Red",
         "yellow": "Yellow",
         "green": "Green"
       },
-      "verdictLong": {
-        "red": "Red — the law is being broken",
-        "yellow": "Yellow — things to check",
-        "green": "Green — meets the rules checked"
+      "levels": {
+        "1": { "label": "Compliant", "definition": "Every term checked meets the requirements of labour law." },
+        "2": { "label": "Minor deficiencies", "definition": "Some terms need to be clarified or corrected." },
+        "3": { "label": "Significant deficiencies", "definition": "Many terms need to be clarified or corrected." },
+        "4": { "label": "Non-compliant", "definition": "At least one term breaches labour law." },
+        "5": { "label": "Serious breach", "definition": "Terms were found that breach labour law seriously or repeatedly." }
       },
       "urgentTitle": "This is urgent.",
       "urgentBody": "Call the child helpline 108 now. It is free and open day and night.",
@@ -489,10 +485,12 @@
     },
     "results": {
       "title": "Your CV result",
-      "verdictLong": {
-        "red": "Red — something to fix now",
-        "yellow": "Yellow — room to improve",
-        "green": "Green — a well-prepared CV"
+      "levels": {
+        "1": { "label": "Meets requirements", "definition": "Meets every criterion checked." },
+        "2": { "label": "Minor revisions recommended", "definition": "A few improvements are recommended." },
+        "3": { "label": "Revisions required", "definition": "Several points need to be revised." },
+        "4": { "label": "Substantial revisions required", "definition": "Important points must be fixed before you send it to an employer." },
+        "5": { "label": "Does not meet requirements", "definition": "It does not meet the basic requirements and should be prepared again." }
       },
       "draftNotice": "These rules and explanations are drafts that Ajilchin Zugii staff have not yet reviewed.",
       "aiJudgment": "AI judgment — advice only",
