@@ -36,7 +36,7 @@
   },
   "footer": {
     "contactHeading": "Contact",
-    "contactNote": "We collect no personal data through this site. Please write to the address below.",
+    "contactNote": "Nothing you enter on this site is kept unless you choose to save it. To reach us, write to the address below.",
     "contactEmailMissing": "[ХҮЛЭЭГДЭЖ БУЙ / TBD]",
     "copyright": "© {year} {name}",
     "sourceNote": "Every figure on this site can be checked against its evidence.",
@@ -76,7 +76,7 @@
     "about": {
       "title": "About",
       "lead": "The organisation, the team and our partners.",
-      "description": "The organisation, the team and our partners, and how to reach us. This site collects nothing from its readers."
+      "description": "The organisation, the team and our partners, and how to reach us."
     }
   },
   "common": {
@@ -93,6 +93,30 @@
       "methodology": "methodology",
       "research": "research",
       "policy": "policy work"
+    },
+    "aimags": {
+      "ulaanbaatar": "Ulaanbaatar",
+      "arkhangai": "Arkhangai",
+      "bayan_ulgii": "Bayan-Ölgii",
+      "bayankhongor": "Bayankhongor",
+      "bulgan": "Bulgan",
+      "govi_altai": "Govi-Altai",
+      "govisumber": "Govisümber",
+      "darkhan_uul": "Darkhan-Uul",
+      "dornogovi": "Dornogovi",
+      "dornod": "Dornod",
+      "dundgovi": "Dundgovi",
+      "zavkhan": "Zavkhan",
+      "orkhon": "Orkhon",
+      "uvurkhangai": "Övörkhangai",
+      "umnugovi": "Ömnögovi",
+      "sukhbaatar": "Sükhbaatar",
+      "selenge": "Selenge",
+      "tuv": "Töv",
+      "uvs": "Uvs",
+      "khovd": "Khovd",
+      "khuvsgul": "Khövsgöl",
+      "khentii": "Khentii"
     }
   },
   "impact": {
@@ -132,9 +156,9 @@
     },
     "heroEyebrow": "Labour rights for working teens in Mongolia",
     "heroHeadline": "Every young worker deserves fair and safe work.",
-    "heroPrimaryCta": "See our impact",
-    "heroSecondaryCta": "Work with us",
-    "heroTrust": "No personal data collected · Every figure links to its method",
+    "heroPrimaryCta": "Check my contract",
+    "heroSecondaryCta": "Rate my CV",
+    "heroTrust": "Nothing is kept unless you choose to save it · Every figure links to its method",
     "trustHeading": "Why these figures can be trusted",
     "trustProtectedTitle": "Identities stay protected",
     "trustProtectedBody": "A figure resting on fewer than five cases is never shown as a number — small numbers can identify a person.",
@@ -143,15 +167,32 @@
     "trustHonestTitle": "Honest about results",
     "trustHonestBody": "What was proposed and what was adopted are kept apart. What did not work is published too.",
     "workEyebrow": "WHAT WE DO",
-    "ctaHeading": "Let’s protect young workers together.",
-    "ctaBody": "Researchers, organisations, funders, journalists — we are ready to work with any of them.",
-    "ctaPrimary": "Get in touch",
-    "ctaSecondary": "See the data and code",
+    "ctaHeading": "Check your job or your CV now.",
+    "ctaBody": "No sign-in, a few minutes. Nothing is kept unless you choose to save it.",
+    "ctaPrimary": "Check my contract",
+    "ctaSecondary": "Rate my CV",
     "evidenceEyebrow": "THE EVIDENCE",
     "evidenceHeading": "What the research found",
     "evidenceQuote": "In the end, the question is not whether a child is working. It is whether anyone knows.",
     "evidenceCaption": "Children Working for Outside Employers in Mongolia (2026), Chapter 9. National estimates from the 2021–22 National Child Labour Survey — not this organisation’s own case figures.",
-    "evidenceLink": "Read the paper"
+    "evidenceLink": "Read the paper",
+    "howEyebrow": "Contract checker and CV check",
+    "howTitle": "How it works",
+    "howLead": "No sign-in. A few minutes.",
+    "howSteps": {
+      "one": {
+        "title": "Answer questions or add your contract",
+        "body": "With no written contract, answer 14 questions. With one, paste its text or add a photo or a file."
+      },
+      "two": {
+        "title": "Checked rule by rule",
+        "body": "Every rule of the Labour Law gives red, yellow or green, and a score from 1 to 100. The written rules decide, not the AI."
+      },
+      "three": {
+        "title": "Get your next step",
+        "body": "A message to your employer and a corrected contract template. If you need it, talk to Ajilchin Zugii."
+      }
+    }
   },
   "methodology": {
     "sourcesHeading": "Sources",
@@ -221,7 +262,7 @@
     "teamHeading": "Team",
     "partnersHeading": "Partners",
     "contactHeading": "Contact",
-    "noFormNote": "We collect nothing through this site. Please write to us by email.",
+    "noFormNote": "There is no contact form: please write to us by email. Nothing from the contract and CV checks is kept unless you choose to save it.",
     "minorsNote": "Members under 18 are never listed individually, by name or photograph.",
     "legalName": "Legal name",
     "founded": "Founded",
@@ -244,7 +285,8 @@
     "title": "Page not found",
     "lead": "There is no page at this address. It may have moved, or it may never have existed.",
     "home": "Go to the home page",
-    "pages": "Or try one of these pages"
+    "pages": "Or try one of these pages",
+    "tools": "Or check your job"
   },
   "error": {
     "title": "Something went wrong",

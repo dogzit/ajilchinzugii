@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+/* Design references and docs are not the site: their mock-up classes must not
+   reach every page's stylesheet. */
+@source not '../../design';
+@source not '../../docs';
 
 /*
  * Design tokens. Warm, light and quiet: a cream ground, brown text, one
@@ -34,6 +38,13 @@
   --panel: #2b2118;
   --panel-ink: #fbf7ef;
 
+  /* The rater's verdict and score colours. Marks only (3:1 against every
+     surface); a verdict word or a score is always set in --ink beside them.
+     The gauge interpolates between these three in OKLCH. */
+  --score-red: #b3261e;
+  --score-amber: #a35f00;
+  --score-green: #2e7d32;
+
   --shadow-float: 0 18px 40px -24px rgb(43 33 24 / 0.35);
   --shadow-card: 0 1px 2px rgb(43 33 24 / 0.04);
 }
@@ -67,6 +78,9 @@
     --focus: #f3c274;
     --panel: #150f0b;
     --panel-ink: #f7f0e4;
+    --score-red: #ff8a7a;
+    --score-amber: #e0a346;
+    --score-green: #7cc983;
   }
 }
 
@@ -87,6 +101,9 @@
   --focus: #f3c274;
   --panel: #150f0b;
   --panel-ink: #f7f0e4;
+  --score-red: #ff8a7a;
+  --score-amber: #e0a346;
+  --score-green: #7cc983;
 }
 /* tokens:end */
 
@@ -110,6 +127,10 @@
 
   --color-panel: var(--panel);
   --color-panel-ink: var(--panel-ink);
+
+  --color-score-red: var(--score-red);
+  --color-score-amber: var(--score-amber);
+  --color-score-green: var(--score-green);
 
   --font-display: var(--font-literata), Georgia, 'Times New Roman', serif;
   --font-sans: var(--font-onest), system-ui, sans-serif;
@@ -486,5 +507,44 @@ details[open] > :not(summary) {
 @media (min-width: 768px) {
   .band {
     padding-block: 6.5rem;
+  }
+}
+
+/*
+ * The corrected contract template prints on its own: everything else on the
+ * page is hidden from the printer, and the template is hidden on screen.
+ */
+.print-only {
+  display: none;
+}
+
+@media print {
+  body:has(.print-only) * {
+    visibility: hidden;
+  }
+
+  .print-only,
+  .print-only * {
+    visibility: visible;
+  }
+
+  .print-only {
+    display: block;
+    position: absolute;
+    inset: 0;
+    padding: 1.5cm;
+    color: black;
+    background: white;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .print-only h1 {
+    font-size: 16pt;
+  }
+
+  .print-only h2 {
+    font-size: 12pt;
+    margin-top: 1em;
   }
 }

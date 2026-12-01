@@ -70,6 +70,9 @@
 	"observability": {
 		"enabled": true
 	},
+	// Off: with the raters the encoded source maps pass Cloudflare's 60 MiB cap
+	// (error 10021), and the deploy is refused. Logs keep unmapped stack traces.
+	"upload_source_maps": false,
 	// Off on purpose. Every uploaded version answers on its own preview URL
 	// with the live bindings — the live D1, R2 and secrets — so a test
 	// version left reachable is a second door to the live data. Turn it on
@@ -83,7 +86,11 @@
 	// rollback takes the database choice back with the code.
 	// scripts/deploy-cf.sh reads it from here so the build matches.
 	"vars": {
-		"DB_DRIVER": "d1"
+		"DB_DRIVER": "d1",
+		// The model the raters read documents with (src/lib/llm/gemini.ts); the key is a secret.
+		"GEMINI_MODEL": "gemini-3.5-flash-lite",
+		// The PRIVATE bucket for opted-in, encrypted case files; never the public media bucket.
+		"CASE_FILES_BUCKET": "ajilchinzugii-cases"
 	},
   // Postgres on Neon is still the live database; this is the target of the
   // move. `DB_DRIVER=d1` is what actually selects it (src/payload.config.ts),
@@ -101,5 +108,22 @@
       "database_id": "d6bba599-05a8-463a-9253-5ac3998646a9",
       "remote": true
     }
-  ]
+  ],
+  // LOCAL ONLY. `pnpm migrate:create:d1:local` and `migrate:d1:local` select
+  // this environment so Payload generates and tests D1 migrations against a
+  // D1 that lives in .wrangler/state on this machine — never the production
+  // database above, which is `remote: true`. Bindings are not inherited by an
+  // environment, so nothing remote is reachable from here. Nothing deploys
+  // with `--env local-migrations`.
+  "env": {
+    "local-migrations": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "ajilchinzugii-local-migrations",
+          "database_id": "00000000-0000-4000-8000-000000000000"
+        }
+      ]
+    }
+  }
 }

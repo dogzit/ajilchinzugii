@@ -39,6 +39,12 @@ describe('the public policy', () => {
     ]);
   });
 
+  it('lets the OCR compile WebAssembly, and still allows no eval()', () => {
+    const scripts = directive('script-src') ?? '';
+    expect(scripts).toContain("'wasm-unsafe-eval'");
+    expect(scripts.split(' ')).not.toContain("'unsafe-eval'");
+  });
+
   it('does not let a page be framed', () => {
     expect(header(publicHeaders, 'X-Frame-Options')).toBe('DENY');
   });
@@ -60,6 +66,19 @@ describe('the public policy', () => {
     for (const feature of ['camera=()', 'microphone=()', 'geolocation=()']) {
       expect(permissions).toContain(feature);
     }
+  });
+});
+
+describe('the account pages (Clerk)', () => {
+  it('add only Turnstile and the avatar host to the public policy', async () => {
+    const { accountContentSecurityPolicy, contentSecurityPolicy: publicPolicy } = await import('../../src/lib/security-headers');
+    const account = accountContentSecurityPolicy();
+    expect(account).toContain("script-src 'self' https://challenges.cloudflare.com");
+    expect(account).toContain("frame-src 'self' https://challenges.cloudflare.com");
+    expect(account).toContain('https://img.clerk.com');
+    expect(publicPolicy()).not.toContain('challenges.cloudflare.com');
+    // Clerk's Frontend API is proxied through this origin: no Clerk domain in the policy.
+    expect(account.replace('https://img.clerk.com', '')).not.toContain('clerk');
   });
 });
 

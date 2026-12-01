@@ -29,7 +29,10 @@ const r2PublicHost = process.env.R2_PUBLIC_URL?.trim()
 export function contentSecurityPolicy(): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-inline'", plausibleHost],
+    // 'wasm-unsafe-eval' lets the contract rater's OCR compile its
+    // WebAssembly (tesseract.js, served from this origin). It allows
+    // WebAssembly only — not eval() of JavaScript.
+    'script-src': ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", plausibleHost],
     // Tailwind ships a stylesheet; next/font writes an inline @font-face block.
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', ...(r2PublicHost ? [r2PublicHost] : [])],
@@ -63,6 +66,21 @@ export function adminContentSecurityPolicy(): string {
     .replace("script-src 'self'", "script-src 'self' blob:")
     .replace("connect-src 'self'", "connect-src 'self' blob: data:")
     .replace("frame-src 'self'", "frame-src 'self' blob:");
+}
+
+/**
+ * Sign-in, sign-up and the account page: Clerk's own pages. Its Frontend
+ * API and its scripts come through this origin (the /__clerk proxy), so the
+ * only additions are Cloudflare Turnstile, which Clerk uses to keep bots out
+ * of sign-up, and the host Clerk serves avatars from. No other page gets
+ * these.
+ */
+const TURNSTILE = 'https://challenges.cloudflare.com';
+export function accountContentSecurityPolicy(): string {
+  return contentSecurityPolicy()
+    .replace("script-src 'self'", `script-src 'self' ${TURNSTILE}`)
+    .replace("frame-src 'self'", `frame-src 'self' ${TURNSTILE}`)
+    .replace("img-src 'self'", "img-src 'self' https://img.clerk.com");
 }
 
 const shared = [
@@ -143,5 +161,11 @@ export const adminHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Content-Security-Policy', value: adminContentSecurityPolicy() },
   // Drafts and editor screens are never indexed.
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+];
+
+export const accountHeaders = [
+  ...shared,
+  { key: 'Content-Security-Policy', value: accountContentSecurityPolicy() },
   { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
 ];
