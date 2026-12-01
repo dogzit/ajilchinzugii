@@ -19,18 +19,19 @@ export function LevelScale({ level, levels }: { level: Level; levels: Record<Lev
   const current = levels[level];
   return (
     <figure data-level={level}>
-      <ol className="grid grid-cols-5 gap-1.5">
+      {/* A list down the page on a phone, where five names do not fit side by side; a row from sm up. */}
+      <ol className="grid gap-2.5 sm:grid-cols-5 sm:gap-1.5">
         {([1, 2, 3, 4, 5] as const).map((n) => {
           const text = levels[n];
           const on = n === level;
           return (
-            <li key={text.label} aria-current={on ? 'step' : undefined} className="grid content-start gap-2">
+            <li key={text.label} aria-current={on ? 'step' : undefined} className="flex items-center gap-3 sm:grid sm:content-start sm:gap-2">
               <span
                 aria-hidden="true"
-                className={`block rounded-full ${on ? 'outline-ink h-4 outline-2 outline-offset-2' : 'mt-[3px] h-2.5'}`}
+                className={`block w-10 shrink-0 rounded-full sm:w-auto ${on ? 'outline-ink h-4 outline-2 outline-offset-2' : 'h-2.5 sm:mt-[3px]'}`}
                 style={{ backgroundColor: levelColor(n) }}
               />
-              <span className={`text-[0.7rem] leading-tight sm:text-xs ${on ? 'text-ink font-semibold' : 'text-ink-muted'}`}>
+              <span className={`text-sm leading-tight sm:text-xs ${on ? 'text-ink font-semibold' : 'text-ink-muted'}`}>
                 {text.label}
               </span>
             </li>
