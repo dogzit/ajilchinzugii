@@ -9,8 +9,8 @@ import { IMPACT_CACHE_TAG } from '@/lib/impact/client';
  * Two callers, two secrets:
  *  - POST with `x-revalidate-secret: $REVALIDATE_SECRET` — a person or a
  *    script, for when the sheet changed and the daily window is too slow;
- *  - GET with `authorization: Bearer $CRON_SECRET` — the Vercel cron in
- *    vercel.json, which can only issue GET requests.
+ *  - GET with `authorization: Bearer $CRON_SECRET` — the daily Cloudflare
+ *    cron, through the `scheduled` handler in worker/index.js.
  *
  * Anything else is 401. The route never reads the sheet itself; it only drops
  * the cache entry so the next render fetches afresh.
@@ -59,7 +59,7 @@ export async function POST(request: Request): Promise<Response> {
   return revalidated();
 }
 
-/** Vercel cron. */
+/** The daily cron. */
 export async function GET(request: Request): Promise<Response> {
   const expected = process.env.CRON_SECRET;
   if (!expected) return notConfigured('CRON_SECRET');

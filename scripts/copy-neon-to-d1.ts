@@ -2,7 +2,7 @@
  * Copies every row from Neon (Postgres) into D1 (SQLite).
  *
  *   pnpm copy:d1          # write the SQL and check it, change nothing
- *   pnpm copy:d1 --apply  # also load it into D1 and verify the counts
+ *   pnpm copy:d1:apply    # also load it into D1 and verify the counts
  *
  * Re-runnable: it clears each table before loading it, so a second run
  * replaces rather than doubles. That matters because the real migration is
@@ -26,7 +26,7 @@
  * written down here, so a new collection does not quietly break it.
  */
 
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { getPayload } from 'payload';
@@ -35,6 +35,20 @@ import config from '../src/payload.config';
 const OUT = path.resolve(process.cwd(), '.d1-copy.sql');
 const DATABASE = 'ajilchinzugii';
 const apply = process.argv.includes('--apply');
+
+/**
+ * Tables that belong to each database rather than to the content.
+ *
+ * `payload_migrations` records which migrations have run *on that
+ * database*. Neon's lists the Postgres migrations in src/migrations; D1's
+ * lists the ones in src/migrations-d1. Copying Neon's over D1's would make
+ * D1 forget its own schema history, and the next `pnpm migrate:d1` would
+ * try to create every table again.
+ */
+const NOT_COPIED = new Set(['payload_migrations']);
+
+/** D1's limit is 100,000 bytes per statement; this leaves headroom. */
+const MAX_STATEMENT_BYTES = 90_000;
 
 type Row = Record<string, unknown>;
 
@@ -53,6 +67,23 @@ function literal(value: unknown): string {
 }
 
 async function main() {
+  // Since the cutover (2026-11-29) D1 is the live database, and --apply
+  // clears every table before loading Neon into it: everything written on
+  // the live site since — edits, sessions, converted password hashes —
+  // would be gone. It takes a second, deliberate flag.
+  const liveOnD1 = /"DB_DRIVER"\s*:\s*"d1"/.test(
+    readFileSync(path.resolve(process.cwd(), 'wrangler.jsonc'), 'utf8'),
+  );
+  if (apply && liveOnD1 && !process.argv.includes('--overwrite-live-d1')) {
+    console.error(
+      'D1 is the live database (wrangler.jsonc: DB_DRIVER=d1). --apply would replace\n' +
+        'everything written on the site since the cutover with Neon’s older copy.\n' +
+        'If that is really what you want, add --overwrite-live-d1. To restore D1\n' +
+        'to an earlier moment instead, use Time Travel (docs/RESTORE.md).',
+    );
+    process.exit(1);
+  }
+
   // Reads Postgres, always. The adapter is switchable now, and running this
   // against D1 would mean copying D1 onto itself.
   if (process.env.DB_DRIVER?.trim() === 'd1') {
@@ -71,7 +102,9 @@ async function main() {
   const { rows: tableRows } = await sql(`
     select table_name from information_schema.tables
     where table_schema = 'public' and table_type = 'BASE TABLE'`);
-  const tables: string[] = tableRows.map((r: Row) => String(r.table_name));
+  const tables: string[] = tableRows
+    .map((r: Row) => String(r.table_name))
+    .filter((t: string) => !NOT_COPIED.has(t));
 
   const { rows: fkRows } = await sql(`
     select tc.table_name as child, ccu.table_name as parent
@@ -190,15 +223,50 @@ async function main() {
     const columns = Object.keys(rows[0] as Row);
     const columnList = columns.map((c) => `\`${c}\``).join(', ');
 
-    // Chunked: one enormous INSERT is both slower and harder to read when a
-    // single row is malformed.
-    for (let i = 0; i < rows.length; i += 50) {
-      const chunk = (rows as Row[]).slice(i, i + 50);
-      const values = chunk
-        .map((row) => `(${columns.map((c) => literal(row[c])).join(', ')})`)
-        .join(',\n  ');
-      statements.push(`INSERT INTO \`${table}\` (${columnList}) VALUES\n  ${values};`);
+    // A json/jsonb column is JSON text in SQLite whatever its value. `pg`
+    // hands back a jsonb *string* as a plain JS string, and `literal` would
+    // write it bare — `en` instead of `"en"` — which D1 then cannot parse.
+    // That is how the admin's locale preference broke the dashboard after
+    // the first copy. So these columns are stringified by type, not by value.
+    const { rows: typed } = await sql(
+      `select column_name from information_schema.columns
+       where table_schema = 'public' and table_name = '${table}'
+         and data_type in ('json', 'jsonb')`,
+    );
+    const jsonColumns = new Set((typed as Row[]).map((r) => String(r.column_name)));
+    const value = (column: string, v: unknown) =>
+      jsonColumns.has(column) && v !== null && v !== undefined
+        ? quote(JSON.stringify(v))
+        : literal(v);
+
+    // Chunked by row count and by size. D1 refuses any single statement over
+    // 100 KB, and a page of rich text can be tens of KB on its own, so fifty
+    // biographies in one INSERT would stop the load part-way.
+    const head = `INSERT INTO \`${table}\` (${columnList}) VALUES\n  `;
+    const flush = (tuples: string[]) => {
+      if (tuples.length) statements.push(`${head}${tuples.join(',\n  ')};`);
+    };
+    let tuples: string[] = [];
+    let size = Buffer.byteLength(head);
+    for (const row of rows as Row[]) {
+      const tuple = `(${columns.map((c) => value(c, row[c])).join(', ')})`;
+      const bytes = Buffer.byteLength(tuple) + 4;
+      if (Buffer.byteLength(head) + bytes > MAX_STATEMENT_BYTES) {
+        console.error(
+          `A single ${table} row is ${bytes} bytes, over D1's statement limit. ` +
+            'It cannot be inserted in one statement; nothing was written.',
+        );
+        process.exit(1);
+      }
+      if (tuples.length === 50 || size + bytes > MAX_STATEMENT_BYTES) {
+        flush(tuples);
+        tuples = [];
+        size = Buffer.byteLength(head);
+      }
+      tuples.push(tuple);
+      size += bytes;
     }
+    flush(tuples);
   }
 
   // Children first when clearing, the reverse of the insert order.
