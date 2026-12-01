@@ -233,20 +233,49 @@ describe('file → text', () => {
     expect(completeFromActualText('Ulaanbaatar', 'Ulaanbaatar ')).toBe('Ulaanbaatar');
   });
 
-  it('restores the glyph a Figma export leaves out of the drawn text', async () => {
+  /** A page drawn the way Figma draws one; `fingerprint` adds the ActualText that completes its name. */
+  async function figmaLikeText(fingerprint: boolean): Promise<string> {
     const doc = await PDFDocument.create();
     const page = doc.addPage();
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    page.node.newFontDictionary('F1', font.ref);
-    page.node.set(PDFName.of('Contents'), doc.context.register(doc.context.stream('/Span << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Ariuntuguldur Khurelbaata) Tj ET EMC')));
-    page.node.set(PDFName.of('StructParents'), PDFNumber.of(0));
-    const root = doc.context.nextRef();
-    const span = doc.context.register(doc.context.obj({ Type: 'StructElem', S: 'Span', P: root, Pg: page.ref, K: 0, ActualText: PDFString.of('Ariuntuguldur Khurelbaatar') }));
-    doc.context.assign(root, doc.context.obj({ Type: 'StructTreeRoot', K: [span], ParentTree: doc.context.obj({ Nums: [0, [span]] }) }));
-    doc.catalog.set(PDFName.of('StructTreeRoot'), root);
-    doc.catalog.set(PDFName.of('MarkInfo'), doc.context.obj({ Marked: true }));
-    const { text } = await pdfText(await doc.save());
+    const regular = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const f1 = page.node.newFontDictionary('F1', regular.ref).toString();
+    const f2 = page.node.newFontDictionary('F2', bold.ref).toString();
+    // A list line: the first fragment is pushed right by a kern too small for the bullet, so it ends 4.7 short of the next.
+    const om = 50 + 5.02 + bold.widthOfTextAtSize('Aut', 10) + 4.7;
+    const integrated = om + bold.widthOfTextAtSize('omated Registration: ', 10) + 3;
+    page.node.set(
+      PDFName.of('Contents'),
+      doc.context.register(
+        doc.context.stream(
+          `/Span << /MCID 0 >> BDC BT ${f1} 12 Tf 1 0 0 1 50 700 Tm (Ariuntuguldur Khurelbaata) Tj ET EMC ` +
+            `BT ${f2} 1 Tf 10 0 0 10 50 600 Tm [-502 (Aut)] TJ 10 0 0 10 ${om} 600 Tm (omated Registration: ) TJ ${f1} 1 Tf 10 0 0 10 ${integrated} 600 Tm (Integrated) TJ ET`,
+        ),
+      ),
+    );
+    if (fingerprint) {
+      page.node.set(PDFName.of('StructParents'), PDFNumber.of(0));
+      const root = doc.context.nextRef();
+      const span = doc.context.register(doc.context.obj({ Type: 'StructElem', S: 'Span', P: root, Pg: page.ref, K: 0, ActualText: PDFString.of('Ariuntuguldur Khurelbaatar') }));
+      doc.context.assign(root, doc.context.obj({ Type: 'StructTreeRoot', K: [span], ParentTree: doc.context.obj({ Nums: [0, [span]] }) }));
+      doc.catalog.set(PDFName.of('StructTreeRoot'), root);
+      doc.catalog.set(PDFName.of('MarkInfo'), doc.context.obj({ Marked: true }));
+    }
+    return (await pdfText(await doc.save())).text;
+  }
+
+  it('restores what a Figma export leaves out: the last glyph, and the joins in a list line', async () => {
+    const text = await figmaLikeText(true);
     expect(text).toContain('Ariuntuguldur Khurelbaatar');
+    expect(text).toContain('Automated Registration:');
+    // A space glyph at a fragment boundary is a real space.
+    expect(text).toMatch(/Registration:\s+Integrated/);
+  });
+
+  it('leaves the gaps of a PDF without the Figma fingerprint as pdf.js reads them', async () => {
+    const text = await figmaLikeText(false);
+    expect(text).toContain('Ariuntuguldur Khurelbaata\n');
+    expect(text).toContain('Aut omated');
   });
 
   it('reads a Word file', () => {

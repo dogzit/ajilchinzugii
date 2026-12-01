@@ -64,6 +64,74 @@ function actualTextById(node: StructNode | null, found = new Map<string, string>
   return found;
 }
 
+type PdfPage = Awaited<ReturnType<Awaited<ReturnType<typeof import('unpdf').getDocumentProxy>>['getPage']>>;
+
+/**
+ * Figma writes every word space as a glyph, but draws a list item's first
+ * fragment too far left ("Aut" … "omated"), and pdf.js reads that gap as a
+ * space. So on a Figma page, a gap inside one line with no space glyph on
+ * either side is not a space. Returns each such boundary as [text before,
+ * text after] (three characters each), in reading order; empty for a page
+ * that sets text any other way than Figma's Tm, Tf and TJ.
+ */
+async function figmaFalseGaps(page: PdfPage): Promise<[string, string][]> {
+  const { getResolvedPDFJS } = await import('unpdf');
+  const { OPS } = await getResolvedPDFJS();
+  const other = new Set([OPS.setCharSpacing, OPS.setWordSpacing, OPS.setHScale, OPS.setTextRise, OPS.moveText, OPS.setLeadingMoveText, OPS.nextLine, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
+  const { fnArray, argsArray } = await page.getOperatorList();
+  const gaps: [string, string][] = [];
+  let size = 0;
+  // Glyph widths are in the font's own units: 1/1000 em unless its FontMatrix says otherwise (Figma's Type3 fonts use em).
+  let unit = 0.001;
+  let matrix = [1, 0, 0, 1, 0, 0];
+  let last: { y: number; end: number; text: string } | null = null;
+  for (let i = 0; i < fnArray.length; i += 1) {
+    const fn = fnArray[i]!;
+    const args = argsArray[i] as unknown[];
+    if (other.has(fn)) return [];
+    // A text object has one coordinate system; the next may sit under another.
+    if (fn === OPS.beginText) last = null;
+    else if (fn === OPS.setFont) {
+      const font = page.commonObjs.has(args[0] as string) ? (page.commonObjs.get(args[0] as string) as { fontMatrix?: number[] }) : null;
+      size = args[1] as number;
+      unit = font?.fontMatrix?.[0] ?? 0.001;
+    }
+    else if (fn === OPS.setTextMatrix) matrix = Array.from(args[0] as ArrayLike<number>);
+    else if (fn === OPS.showText) {
+      let advance = 0;
+      let text = '';
+      for (const g of args[0] as (number | { unicode: string; width: number })[]) {
+        if (typeof g === 'number') advance -= (g / 1000) * size;
+        else {
+          advance += g.width * unit * size;
+          text += g.unicode;
+        }
+      }
+      const [scale, , , , x, y] = matrix as [number, number, number, number, number, number];
+      const em = size * scale;
+      if (last && Math.abs(y - last.y) < em / 2) {
+        const gap = x - last.end;
+        if (gap > 0.1 * em && gap < em && /\S$/.test(last.text) && /^\S/.test(text)) gaps.push([last.text.slice(-3), text.slice(0, 3)]);
+      }
+      last = { y, end: x + advance * scale, text };
+    }
+  }
+  return gaps;
+}
+
+/** Removes the space pdf.js put at each false gap, matching them in order. */
+export function dropFalseSpaces(text: string, gaps: [string, string][]): string {
+  let at = 0;
+  for (const [before, after] of gaps) {
+    const hit = text.indexOf(`${before} ${after}`, at);
+    if (hit < 0) continue;
+    const space = hit + before.length;
+    text = text.slice(0, space) + text.slice(space + 1);
+    at = space;
+  }
+  return text;
+}
+
 export async function pdfText(bytes: Uint8Array): Promise<DocumentText> {
   const { getDocumentProxy } = await import('unpdf');
   let pdf;
@@ -83,16 +151,21 @@ export async function pdfText(bytes: Uint8Array): Promise<DocumentText> {
     const actual = actualTextById(tree as StructNode | null);
     // One buffer per open marked-content span; a closing span is completed, then joins its parent.
     const open = [{ id: null as string | null, text: '' }];
+    let figma = false;
     for (const item of content.items) {
       if ('str' in item) open.at(-1)!.text += item.str + (item.hasEOL ? '\n' : '');
       else if (item.type !== 'endMarkedContent') open.push({ id: item.id ?? null, text: '' });
       else if (open.length > 1) {
         const span = open.pop()!;
         const full = span.id ? actual.get(span.id) : undefined;
-        open.at(-1)!.text += full ? completeFromActualText(span.text, full) : span.text;
+        const text = full ? completeFromActualText(span.text, full) : span.text;
+        figma ||= text !== span.text;
+        open.at(-1)!.text += text;
       }
     }
-    pages.push(open.map((span) => span.text).join(''));
+    const text = open.map((span) => span.text).join('');
+    // A span that needed its last glyph back is Figma's fingerprint; only then are its gaps read.
+    pages.push(figma ? dropFalseSpaces(text, await figmaFalseGaps(page)) : text);
   }
   return { text: pages.map((page, i) => `[${i + 1}]\n${page}`).join('\n\n'), pages: pdf.numPages };
 }
