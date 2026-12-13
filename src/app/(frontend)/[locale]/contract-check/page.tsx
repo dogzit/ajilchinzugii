@@ -23,7 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: t('description'),
   });
   // A tool, not a document: results are personal and the page is never indexed.
-  return { ...metadata, robots: { index: false, follow: false, nocache: true } };
+  // Indexable, and listed in the sitemap: the page itself holds no one's
+  // data — what a reader pastes stays in memory (docs/rater/PLAN.md).
+  return { ...metadata, robots: { nocache: true } };
 }
 
 export default async function ContractCheckPage({ params }: Props) {

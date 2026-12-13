@@ -19,7 +19,19 @@ import { absoluteUrl, languageAlternates } from '@/lib/seo/urls';
 
 export const revalidate = 86_400;
 
-const staticPaths = ['/', '/impact', '/methodology', '/research', '/policy', '/about', '/privacy'];
+const staticPaths = [
+  '/',
+  '/impact',
+  '/methodology',
+  '/research',
+  '/policy',
+  '/about',
+  '/privacy',
+  // The two raters: how a teen who searches "гэрээ шалгах" finds the
+  // organisation without knowing its name.
+  '/contract-check',
+  '/cv-check',
+];
 
 const date = (value?: string | null): Date | undefined => {
   if (!value) return undefined;
