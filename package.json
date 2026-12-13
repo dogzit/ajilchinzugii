@@ -28,7 +28,7 @@
     "seed:demo": "payload run src/payload/seed-demo.ts",
     "seed:demo:clear": "payload run src/payload/seed-demo.ts -- --clear",
     "check:placeholders": "payload run scripts/check-placeholders.ts",
-    "prebuild": "node scripts/copy-ocr-assets.mjs && if [ \"$NEXT_PUBLIC_ALLOW_INDEXING\" = \"true\" ]; then pnpm check:placeholders && pnpm check:rules; fi",
+    "prebuild": "node scripts/copy-ocr-assets.mjs && if [ \"$NEXT_PUBLIC_ALLOW_INDEXING\" = \"true\" ]; then NEXT_RUNTIME=nodejs pnpm check:placeholders && pnpm check:rules; fi",
     "build:cf": "BUILD_TARGET=cloudflare opennextjs-cloudflare build",
     "preview:cf": "BUILD_TARGET=cloudflare opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy:cf": "bash scripts/deploy-cf.sh",

@@ -1,11 +1,11 @@
 /**
  * The lawyer gate.
  *
- * Every contract rule must carry `lawyer_verified: true`, and every CV rule
- * `staff_verified: true`, before the rater is offered to the public. While
- * any is false this script lists them; it fails (exit 1) when the build is a
- * production one — NEXT_PUBLIC_ALLOW_INDEXING=true, the same signal
- * check:placeholders uses — or when RULES_GATE=strict (CI on main).
+ * Every contract rule should carry `lawyer_verified: true`, and every CV rule
+ * `staff_verified: true`. While any is false this script lists them, as a
+ * note: the organisation chose (2026-12-13) to publish and index the raters
+ * before the review is done, so a production build no longer fails here.
+ * It still fails (exit 1) when RULES_GATE=strict is set explicitly.
  *
  * Run: pnpm check:rules
  *
@@ -28,8 +28,7 @@ for (const { path, flag, who } of SETS) {
   for (const rule of rules) if (rule[flag] !== true) unverified.push(`${rule.id} (${who})`);
 }
 
-const strict =
-  process.env.NEXT_PUBLIC_ALLOW_INDEXING?.trim() === 'true' || process.env.RULES_GATE?.trim() === 'strict';
+const strict = process.env.RULES_GATE?.trim() === 'strict';
 
 if (unverified.length === 0) {
   console.log('Rules gate: every rule is verified.');
@@ -46,4 +45,4 @@ if (strict) {
   process.exit(1);
 }
 
-console.log('Not a production build, so this is a note, not a failure.\n');
+console.log('The review is not required to build, so this is a note, not a failure.\n');

@@ -36,8 +36,8 @@ Unresolved points and who decides them: [open-questions.md](open-questions.md).
 
 | Route | Kind | Notes |
 | --- | --- | --- |
-| `/[locale]/contract-check` | page (server shell + client app) | start → questionnaire / paste / photo-or-file → confirm → reality check → results → help. All state in memory; `noindex`. |
-| `/[locale]/cv-check` | page (server shell + client app) | profile → paste / file / photo → confirm → results. `noindex`. |
+| `/[locale]/contract-check` | page (server shell + client app) | start → questionnaire / paste / photo-or-file → confirm → reality check → results → help. All state in memory; indexed and in the sitemap. |
+| `/[locale]/cv-check` | page (server shell + client app) | profile → paste / file / photo → confirm → results. Indexed and in the sitemap. |
 | `/[locale]/privacy` | page | Privacy notice, MN + EN, "not yet reviewed by a lawyer" banner. |
 | `/[locale]/case-delete` | page | Opens with a signed token; a button (POST) deletes the stored case file. `noindex`. |
 | `/[locale]/(account)/sign-in/[[...rest]]`, `/sign-up/[[...rest]]`, `/account` | pages | The only routes that load Clerk's client JS (`ClerkProvider` in the group layout). `noindex`. |

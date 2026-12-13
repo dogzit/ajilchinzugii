@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'cv.meta' });
   const metadata = await buildPageMetadata({ locale, path: '/cv-check', title: t('title'), description: t('description') });
-  return { ...metadata, robots: { index: false, follow: false, nocache: true } };
+  // Indexable, and listed in the sitemap: the page itself holds no one's
+  // data — what a reader pastes stays in memory (docs/rater/PLAN.md).
+  return { ...metadata, robots: { nocache: true } };
 }
 
 export default async function CvCheckPage({ params }: Props) {

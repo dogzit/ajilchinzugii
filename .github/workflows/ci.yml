@@ -42,7 +42,7 @@ jobs:
       - name: Rules verified by a lawyer
         run: pnpm check:rules
         env:
-          RULES_GATE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'strict' || 'report' }}
+          RULES_GATE: report
 
   browser:
     name: e2e, accessibility, Lighthouse
