@@ -9,7 +9,7 @@ import { formatDateTime } from '@/lib/format';
 import { getImpact } from '@/lib/impact';
 import { JsonLd } from '@/components/json-ld';
 import { getMethodology } from '@/lib/cms';
-import { breadcrumbJsonLd, datasetJsonLd } from '@/lib/seo/jsonld';
+import { breadcrumbJsonLd, DATASET_LICENSE, datasetJsonLd } from '@/lib/seo/jsonld';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -135,6 +135,22 @@ export default async function ImpactPage({ params }: Props) {
           ) : null}
         </>
       )}
+
+      <p className="text-ink-muted border-border mt-16 max-w-[65ch] border-t pt-6 text-sm">
+        {t.rich('impact.license', {
+          link: (chunks) => (
+            <a
+              href={DATASET_LICENSE}
+              target="_blank"
+              rel="license noopener noreferrer"
+              className="text-ink decoration-accent-mark underline underline-offset-4"
+            >
+              {chunks}
+              <span className="sr-only"> {t('common.openInNewTab')}</span>
+            </a>
+          ),
+        })}
+      </p>
     </div>
   );
 }

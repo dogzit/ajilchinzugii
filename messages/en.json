@@ -135,7 +135,8 @@
     "showData": "Show the data as a table",
     "month": "Month",
     "value": "Value",
-    "metric": "Metric"
+    "metric": "Metric",
+    "license": "These figures are published under <link>CC BY 4.0</link>: you may reuse them freely, crediting Ajilchin Zugii."
   },
   "home": {
     "metricsHeading": "Headline figures",
