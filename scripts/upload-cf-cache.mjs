@@ -30,6 +30,23 @@ const assets = walk(base).map((fullPath) => {
   return { fullPath, key: `/${parts.join('/')}`, buildId, type: 'cache' };
 });
 
+// One dropped request used to abort the whole deploy after a full build.
+// Each object is retried a few times, with a growing pause, before giving up.
+const ATTEMPTS = 4;
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function putWithRetry(args, label) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      execFileSync('pnpm', args, { cwd: appDir, stdio: ['ignore', 'ignore', 'inherit'] });
+      return;
+    } catch (error) {
+      if (attempt >= ATTEMPTS) throw error;
+      console.log(`  retrying ${label} (attempt ${attempt + 1} of ${ATTEMPTS})`);
+      pause(2000 * attempt);
+    }
+  }
+}
+
 let done = 0;
 for (const a of assets) {
   const hash = createHash('sha256').update(a.key).digest('hex');
@@ -37,8 +54,7 @@ for (const a of assets) {
     /\/+/g,
     '/',
   );
-  execFileSync(
-    'pnpm',
+  putWithRetry(
     [
       'exec',
       'wrangler',
@@ -50,7 +66,7 @@ for (const a of assets) {
       a.fullPath,
       '--remote',
     ],
-    { cwd: appDir, stdio: ['ignore', 'ignore', 'inherit'] },
+    a.key,
   );
   done += 1;
   console.log(`${done}/${assets.length} ${a.type} ${a.key}`);
