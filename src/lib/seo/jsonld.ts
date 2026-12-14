@@ -159,7 +159,10 @@ export function scholarlyArticleJsonLd(
 export function datasetJsonLd(args: {
   locale: Locale;
   name: string;
+  /** At least 50 characters: Google rejects a shorter Dataset description. */
   description: string;
+  /** The organisation's name in this locale, for `creator`. */
+  creatorName: string;
   metrics: LocalizedMetric[];
   monthly: ImpactMonthlyPoint[];
   fetchedAt: string | null;
@@ -199,7 +202,15 @@ export function datasetJsonLd(args: {
     description: args.description,
     url: absoluteUrl(args.locale, '/impact'),
     inLanguage: args.locale,
-    creator: { '@id': ngoId },
+    // Typed and named, not a bare @id: Google's Dataset rules want creator to
+    // be a Person or Organization it can read on the spot. The @id still ties
+    // it to the NGO node (NGO is a subtype of Organization).
+    creator: {
+      '@type': 'Organization',
+      '@id': ngoId,
+      name: args.creatorName,
+      url: absoluteUrl(args.locale, '/'),
+    },
     isAccessibleForFree: true,
     ...(temporalCoverage ? { temporalCoverage } : {}),
     ...(args.fetchedAt ? { dateModified: args.fetchedAt } : {}),

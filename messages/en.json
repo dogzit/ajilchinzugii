@@ -56,7 +56,8 @@
     "impact": {
       "title": "Impact",
       "lead": "Measured results and the evidence behind them.",
-      "description": "Measured results, each figure shown with its date, the number of cases behind it and a link to how it was counted."
+      "description": "Measured results, each figure shown with its date, the number of cases behind it and a link to how it was counted.",
+      "datasetDescription": "Aggregate figures from the organisation's case log on the labour rights of working children and teens in Mongolia. Each figure carries its date and the number of cases behind it; any figure based on fewer than 5 cases is withheld. How each figure is counted is set out on the methodology page."
     },
     "methodology": {
       "title": "Methodology",

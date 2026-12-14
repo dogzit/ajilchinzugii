@@ -182,6 +182,7 @@ describe('the figures as a dataset', () => {
       locale: 'en',
       name: 'Impact',
       description: 'Measured results.',
+      creatorName: 'Ajilchin Zugii',
       metrics: [
         {
           metricId: 'cases',
@@ -215,6 +216,12 @@ describe('the figures as a dataset', () => {
     expect(dataset.temporalCoverage).toBe('2026-01/2026-09');
   });
 
+  it('names its creator as a typed Organization, tied to the NGO node', () => {
+    expect(dataset.creator['@type']).toBe('Organization');
+    expect(dataset.creator.name).toBe('Ajilchin Zugii');
+    expect(dataset.creator['@id']).toMatch(/#organisation$/);
+  });
+
   it('records when the figures were last fetched', () => {
     expect(dataset.dateModified).toBe('2026-10-24T06:00:00.000Z');
   });
@@ -240,6 +247,7 @@ describe('the figures as a dataset', () => {
         locale: 'mn',
         name: 'Нөлөөлөл',
         description: 'Тайлбар',
+        creatorName: 'Ажилчин Зөгий',
         metrics: [],
         monthly: [],
         fetchedAt: null,

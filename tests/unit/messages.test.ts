@@ -35,6 +35,14 @@ describe('message catalogues', () => {
     }
   });
 
+  it('gives the impact dataset a description Google accepts (50–5000 characters)', () => {
+    for (const messages of [mn, en]) {
+      const length = messages.pages.impact.datasetDescription.length;
+      expect(length).toBeGreaterThanOrEqual(50);
+      expect(length).toBeLessThanOrEqual(5000);
+    }
+  });
+
   it('labels every navigation item in both languages', () => {
     for (const item of navItems) {
       expect(mn.nav).toHaveProperty(item.key);
