@@ -55,6 +55,7 @@ NEXT_PUBLIC_CONTACT_EMAIL=<байгууллагын и-мэйл>
 # NEXT_PUBLIC_GSC_VERIFICATION=...
 # DEPLOY_ENV=production
 # NEXT_PUBLIC_ALLOW_INDEXING=true
+# SITE_CANONICAL_HOST=<домэйн>   # www → домэйн руу 301 / www → apex, permanently
 ```
 
 Дараа нь:
