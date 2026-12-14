@@ -28,6 +28,13 @@ import { siteUrl } from '@/lib/site';
 export const ngoId = `${siteUrl}/#organisation`;
 export const websiteId = `${siteUrl}/#website`;
 
+/**
+ * The licence the impact figures are published under, chosen by the
+ * organisation (2026-12-14). The page says so in words as well
+ * (`impact.license`), so the structured data matches what a reader sees.
+ */
+export const DATASET_LICENSE = 'https://creativecommons.org/licenses/by/4.0/';
+
 // Structured data never carries a placeholder: "TBD" published as the
 // organisation's name — or info@example.org as its address — is worse than
 // the property being absent.
@@ -212,6 +219,7 @@ export function datasetJsonLd(args: {
       url: absoluteUrl(args.locale, '/'),
     },
     isAccessibleForFree: true,
+    license: DATASET_LICENSE,
     ...(temporalCoverage ? { temporalCoverage } : {}),
     ...(args.fetchedAt ? { dateModified: args.fetchedAt } : {}),
     ...(isBasedOn.length > 0 ? { isBasedOn } : {}),

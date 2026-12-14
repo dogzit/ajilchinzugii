@@ -222,6 +222,10 @@ describe('the figures as a dataset', () => {
     expect(dataset.creator['@id']).toMatch(/#organisation$/);
   });
 
+  it('publishes the figures under CC BY 4.0', () => {
+    expect(dataset.license).toBe('https://creativecommons.org/licenses/by/4.0/');
+  });
+
   it('records when the figures were last fetched', () => {
     expect(dataset.dateModified).toBe('2026-10-24T06:00:00.000Z');
   });
