@@ -58,7 +58,8 @@ export default async function ImpactPage({ params }: Props) {
           datasetJsonLd({
             locale,
             name: `${t('site.name')} — ${t('pages.impact.title')}`,
-            description: t('pages.impact.lead'),
+            description: t('pages.impact.datasetDescription'),
+            creatorName: t('site.name'),
             metrics: impact.metrics,
             monthly: impact.monthly,
             fetchedAt: impact.fetchedAt,
