@@ -216,10 +216,10 @@ settings (Resend or SMTP). The purge cron reuses `CRON_SECRET`.
 4. Resolve the Gemini terms (no services likely used by under-18s; paid tier only, so no training on the content) — or move to a provider whose terms allow this site.
 5. A Clerk production instance with the proxy domain.
 6. Order A/122 and the light-work list loaded into `rules.yaml`.
-7. **CI uses the production `DATABASE_URL` for its browser job.** This
-   predates the branch, and it is why stats writes are switched off in the
-   Playwright environment and the case e2e runs only against a local
-   database. Give CI a throwaway database branch.
+7. ~~CI uses the production `DATABASE_URL` for its browser job.~~ Done
+   2026-12-17: the job starts its own Postgres and fills it with sample
+   content. The case e2e still runs only locally; it could now run in CI
+   if the job is given throwaway case keys.
 8. **Next.js 16.4.3 has a published security advisory.** The tooling
    flagged it on every build. Upgrade Next before deploying. This was not
    done here, to keep the branch's scope.

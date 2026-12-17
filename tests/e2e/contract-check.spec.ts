@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * The contract rater's no-contract path, end to end: the 15 questions, the
+ * The contract rater's no-contract path, end to end: the 14 questions, the
  * result, and the actions under it. Every answer here is invented.
  */
 
@@ -28,10 +28,6 @@ const herdingHelper: Step[] = [
     await p.getByLabel('Завсарлага (минут)').fill('60');
   },
   (p) => radio(p, 'Илүү цагаар ажилладаг уу?', 'Үгүй'),
-  async (p) => {
-    await radio(p, 'Гэрээсээ хол газар ээлжээр (вахтаар) ажилладаг уу?', 'Үгүй');
-    await radio(p, 'Ажлаар өөр хот, аймаг руу томилолтоор явдаг уу?', 'Үгүй');
-  },
   (p) => radio(p, 'Юугаар нь тооцдог вэ?', 'Хоол, байраар (мөнгө өгдөггүй)'),
   (p) => radio(p, 'Цалингаа хэр олон удаа авдаг вэ?', 'Мэдэхгүй'),
   (p) => radio(p, 'Туршилтын хугацаа байсан уу?', 'Үгүй'),
@@ -48,17 +44,17 @@ async function answerAll(page: Page, steps: Step[]) {
     await step(page);
     await next(page);
   }
-  await expect(page.getByText('100-аас')).toBeVisible();
+  await expect(page.locator('[data-level]')).toBeVisible();
 }
 
 test.describe('contract rater: questionnaire', () => {
   test('a herding helper paid in food: red, P1, 108 at once, red items first', async ({ page }) => {
     await answerAll(page, herdingHelper);
 
-    // The score sits in the red band and the verdict says so in words.
-    const score = Number(await page.locator('[data-score]').getAttribute('data-score'));
-    expect(score).toBeLessThanOrEqual(10);
-    await expect(page.getByText('Улаан — хууль зөрчиж байна')).toBeVisible();
+    // The worst of the five levels (a P1 is capped there), and it says so in words.
+    const level = page.locator('[data-level]');
+    await expect(level).toHaveAttribute('data-level', '5');
+    await expect(level.locator('[aria-current="step"]')).toHaveText('Ноцтой зөрчилтэй');
 
     // P1: the helpline, straight away, never behind a login.
     await expect(page.getByRole('link', { name: '108 руу залгах' })).toHaveAttribute('href', 'tel:108');
@@ -113,7 +109,7 @@ test.describe('contract rater: questionnaire', () => {
     await page.keyboard.press('Enter');
     // Focus lands on the question's heading.
     await expect(page.getByRole('heading', { name: 'Та хэзээ төрсөн бэ?' })).toBeFocused();
-    for (let i = 0; i < 15; i += 1) {
+    for (let i = 0; i < 14; i += 1) {
       await page.keyboard.press('Tab');
       // Enter on any focused control submits the step's form; leaving answers
       // empty is allowed ("don't know").
@@ -123,7 +119,7 @@ test.describe('contract rater: questionnaire', () => {
         await page.keyboard.press('Enter');
       }
     }
-    await expect(page.getByText('100-аас')).toBeVisible();
-    await expect(page.getByText('Шар — тодруулах зүйл бий')).toBeVisible();
+    // Nothing answered: things to check (the yellow band), never green and never red.
+    await expect(page.locator('[data-level]')).toHaveAttribute('data-level', /^[23]$/);
   });
 });

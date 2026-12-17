@@ -14,7 +14,7 @@ async function rate(page: Page, age: string, job: string, cv: string) {
   await page.getByRole('button', { name: 'Үргэлжлүүлэх' }).click();
   await page.getByLabel('CV-ийн текст').fill(cv);
   await page.getByRole('button', { name: 'Үнэлүүлэх' }).click();
-  await expect(page.getByText('100-аас')).toBeVisible();
+  await expect(page.locator('[data-level]')).toBeVisible();
 }
 
 test.describe('CV rater', () => {
@@ -26,8 +26,8 @@ test.describe('CV rater', () => {
 
   test('a 16-year-old sharing a register number and home address gets red', async ({ page }) => {
     await rate(page, '15–17', 'Оффис, дадлага', oversharing);
-    const score = Number(await page.locator('[data-score]').getAttribute('data-score'));
-    expect(score).toBeLessThan(40);
+    // Levels 4 and 5 are the red band.
+    await expect(page.locator('[data-level]')).toHaveAttribute('data-level', /^[45]$/);
     await expect(page.locator('[data-rule="C02_OVERSHARING"]')).toHaveAttribute('data-verdict', 'red');
     await expect(page.getByText('Регистрийн дугаар бичигдсэн байна.')).toBeVisible();
     // The register number itself never comes back.
