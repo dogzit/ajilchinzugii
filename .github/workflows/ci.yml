@@ -78,6 +78,10 @@ jobs:
       - run: pnpm build
       - name: End-to-end and accessibility
         run: pnpm e2e
+      # Each page is measured three times and judged on the median: one run on
+      # a shared machine is noise. `is-crawlable` is skipped because a build
+      # outside production is closed to search engines on purpose; when it
+      # opens is covered by tests/unit/seo-launch.test.ts.
       - name: Lighthouse
         run: pnpm lhci
       - uses: actions/upload-artifact@v4
@@ -87,4 +91,6 @@ jobs:
           path: |
             playwright-report/
             .lighthouseci/
+          # .lighthouseci is a hidden folder, left out unless asked for.
+          include-hidden-files: true
           retention-days: 7
