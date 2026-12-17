@@ -10,6 +10,10 @@ import { siteUrl } from '@/lib/site';
  *
  * When indexing is open, the admin panel, the API and the editors' handbook
  * stay out: they hold drafts and the editors' own screens.
+ *
+ * `/_next/` is deliberately not on that list. It serves the stylesheet, the
+ * scripts and the resized images, and a crawler that cannot fetch them cannot
+ * render the page the way a reader sees it.
  */
 export default function robots(): MetadataRoute.Robots {
   if (!indexingAllowed) {
@@ -21,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin', '/admin/', '/api/', '/_next/', '/guide'],
+        disallow: ['/admin', '/admin/', '/api/', '/guide'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
