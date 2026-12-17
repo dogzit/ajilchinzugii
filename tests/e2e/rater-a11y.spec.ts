@@ -31,7 +31,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: /Асуултад хариулах/ }).click();
       await page.getByRole('button', { name: 'Үргэлжлүүлэх' }).click();
       expect(await analyse(page), 'question').toEqual([]);
-      for (let i = 0; i < 12; i += 1) await page.getByRole('button', { name: /Үргэлжлүүлэх/ }).click();
+      for (let i = 0; i < 11; i += 1) await page.getByRole('button', { name: /Үргэлжлүүлэх/ }).click();
       await page.getByRole('group', { name: 'Хүсвэл ажлаасаа гарч чадах уу?' }).getByRole('radio', { name: 'Үгүй' }).check();
       await page.getByRole('button', { name: 'Үргэлжлүүлэх' }).click();
       await page.getByRole('button', { name: 'Шалгах' }).click();
@@ -59,7 +59,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Үргэлжлүүлэх' }).click();
       await page.getByLabel('CV-ийн текст').fill(good);
       await page.getByRole('button', { name: 'Үнэлүүлэх' }).click();
-      await expect(page.getByText('100-аас')).toBeVisible();
+      await expect(page.locator('[data-level]')).toBeVisible();
       expect(await analyse(page), 'cv result').toEqual([]);
     });
 

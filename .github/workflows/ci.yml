@@ -15,8 +15,6 @@ env:
   NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
   NEXT_PUBLIC_CONTACT_EMAIL: ci@example.org
   PAYLOAD_SECRET: ci-only-secret-not-used-anywhere-else
-  DATABASE_URL: ${{ secrets.DATABASE_URL }}
-  DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
 
 jobs:
   static:
@@ -33,12 +31,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      # The lawyer gate (docs/rater). A report on pull requests; a failure on
-      # a push to main while any rule is unverified, because main is what
-      # production builds from.
       # Extraction benchmark on the recorded responses (no model is called).
       - name: Extraction benchmark (recorded)
         run: pnpm eval:extraction
+      # Lists the rules a lawyer has not checked yet (docs/rater). A report only.
       - name: Rules verified by a lawyer
         run: pnpm check:rules
         env:
@@ -47,8 +43,25 @@ jobs:
   browser:
     name: e2e, accessibility, Lighthouse
     runs-on: ubuntu-latest
-    # The browser checks need the database the pages read from.
-    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # A Postgres that exists only for this run, filled with the sample content
+    # below. The browser checks never see the live database, and need no secret.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -58,9 +71,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Create the tables
+        run: pnpm migrate
+      - name: Fill in sample content
+        run: pnpm seed && pnpm seed:demo
       - run: pnpm build
       - name: End-to-end and accessibility
         run: pnpm e2e
+      # Each page is measured three times and judged on the median: one run on
+      # a shared machine is noise. `is-crawlable` is skipped because a build
+      # outside production is closed to search engines on purpose; when it
+      # opens is covered by tests/unit/seo-launch.test.ts.
       - name: Lighthouse
         run: pnpm lhci
       - uses: actions/upload-artifact@v4
@@ -70,4 +91,6 @@ jobs:
           path: |
             playwright-report/
             .lighthouseci/
+          # .lighthouseci is a hidden folder, left out unless asked for.
+          include-hidden-files: true
           retention-days: 7

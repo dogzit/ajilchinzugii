@@ -11,7 +11,7 @@
         "http://127.0.0.1:4100/mn/cv-check",
         "http://127.0.0.1:4100/mn/privacy"
       ],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
         "formFactor": "mobile",
         "screenEmulation": {
@@ -32,7 +32,8 @@
         },
         "chromeFlags": "--headless=new --no-sandbox --disable-dev-shm-usage",
         "skipAudits": [
-          "uses-http2"
+          "uses-http2",
+          "is-crawlable"
         ]
       }
     },
@@ -40,6 +41,7 @@
       "assertMatrix": [
         {
           "matchingUrlPattern": "/(contract-check|cv-check)$",
+          "aggregationMethod": "median",
           "assertions": {
             "categories:performance": [
               "error",
@@ -98,6 +100,7 @@
         },
         {
           "matchingUrlPattern": "^(?!.*/(contract-check|cv-check)$).*",
+          "aggregationMethod": "median",
           "assertions": {
             "categories:performance": [
               "error",

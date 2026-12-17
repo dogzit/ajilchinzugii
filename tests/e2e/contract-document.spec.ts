@@ -25,7 +25,7 @@ async function confirm(page: Page) {
   await page.getByRole('group', { name: 'Хүсвэл ажлаасаа гарч чадах уу?' }).getByRole('radio', { name: 'Тийм' }).check();
   await page.getByRole('group', { name: 'Ажил дээрээ гэмтэж байсан уу?' }).getByRole('radio', { name: 'Үгүй' }).check();
   await page.getByRole('button', { name: 'Зөв байна, шалгах' }).click();
-  await expect(page.getByText('100-аас')).toBeVisible();
+  await expect(page.locator('[data-level]')).toBeVisible();
 }
 
 const verdictOf = (page: Page, rule: string) => page.locator(`[data-rule="${rule}"]`).first().getAttribute('data-verdict');
@@ -40,7 +40,8 @@ test.describe('contract rater: documents', () => {
     await expect(page.getByText('ЖШ 00000000')).toHaveCount(0);
     await page.getByRole('group', { name: 'Та ажил дээрээ юу хийдэг вэ?' }).getByRole('radio', { name: 'Кафе, ресторан' }).check();
     await confirm(page);
-    await expect(page.getByText('Шар — тодруулах зүйл бий')).toBeVisible();
+    // Levels 2 and 3 are the yellow band: things to check, nothing breached.
+    await expect(page.locator('[data-level]')).toHaveAttribute('data-level', /^[23]$/);
   });
 
   test('an edit on the confirmation screen changes the verdict', async ({ page }) => {
