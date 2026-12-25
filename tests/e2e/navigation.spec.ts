@@ -221,3 +221,39 @@ test.describe('a page that does not exist', () => {
     });
   }
 });
+
+test.describe('the two raters in the main menu', () => {
+  const locales = [
+    { locale: 'mn', nav: 'Үндсэн цэс', contract: 'Гэрээ шалгагч', cv: 'CV үнэлгээ' },
+    { locale: 'en', nav: 'Primary navigation', contract: 'Contract checker', cv: 'CV check' },
+  ];
+
+  for (const { locale, nav, contract, cv } of locales) {
+    // 1240px is where the full list first replaces the hamburger.
+    for (const width of [1240, 1440]) {
+      test(`${locale}: sit beside the pages on one line at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/${locale}`);
+
+        const menu = page.getByRole('navigation', { name: nav });
+        await expect(menu.getByRole('link', { name: contract })).toHaveAttribute(
+          'href',
+          `/${locale}/contract-check`,
+        );
+        await expect(menu.getByRole('link', { name: cv })).toHaveAttribute(
+          'href',
+          `/${locale}/cv-check`,
+        );
+
+        const tops = await menu
+          .getByRole('link')
+          .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top));
+        expect(tops).toHaveLength(7);
+        expect(new Set(tops).size).toBe(1);
+
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(scrollWidth).toBeLessThanOrEqual(width);
+      });
+    }
+  }
+});

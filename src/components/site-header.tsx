@@ -15,7 +15,10 @@ import { Icon } from '@/components/ui/icon';
 /**
  * Logo left, pages right, one call to action at the end.
  *
- * Below 860px the logo, the language pill and a hamburger share one line and
+ * The bar may grow a little wider than the page's own column: seven pages, the
+ * account link and the call to action do not fit in 1200px in Mongolian.
+ *
+ * Below 1240px the logo, the language pill and a hamburger share one line and
  * the pages drop underneath only when the menu is opened.
  *
  * The menu is a native `<details>`, which brings its own expanded state,
@@ -36,7 +39,7 @@ export function SiteHeader({
 
   return (
     <header className="border-border bg-bg/90 sticky top-0 z-30 border-b backdrop-blur">
-      <div className="shell relative flex items-center gap-2 py-4 sm:gap-3">
+      <div className="shell relative flex max-w-[1360px] items-center gap-2 py-4 sm:gap-3">
         <Link
           href={localeHref(locale, '/')}
           className="font-display text-ink me-auto flex items-center gap-2 text-sm whitespace-nowrap sm:gap-2.5 sm:text-lg"
@@ -44,10 +47,10 @@ export function SiteHeader({
           <SiteWordmark logo={logo} name={t('site.name')} />
         </Link>
 
-        <nav aria-label={t('a11y.primaryNav')} className="me-2 hidden min-[860px]:block">
+        <nav aria-label={t('a11y.primaryNav')} className="me-2 hidden min-[1240px]:block">
           <NavLinks
             locale={locale}
-            className="flex items-center gap-x-7 text-sm"
+            className="flex items-center gap-x-4 text-sm whitespace-nowrap"
             exclude="home"
           />
         </nav>
@@ -88,13 +91,13 @@ export function SiteHeader({
           />
         ) : null}
 
-        <span className="hidden min-[860px]:block">
+        <span className="hidden min-[1240px]:block">
           <ButtonLink href={localeHref(locale, '/about#contact')}>
             {t('nav.cta')}
           </ButtonLink>
         </span>
 
-        <details className="min-[860px]:hidden [&_summary::-webkit-details-marker]:hidden">
+        <details className="min-[1240px]:hidden [&_summary::-webkit-details-marker]:hidden">
           <summary
             aria-label={t('a11y.menuToggle')}
             className="border-border text-ink inline-flex h-11 w-11 shrink-0 cursor-pointer list-none items-center justify-center rounded-full border"

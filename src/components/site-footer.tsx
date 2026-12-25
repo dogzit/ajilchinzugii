@@ -53,18 +53,8 @@ export function SiteFooter({
             {t('nav.pages')}
           </h2>
           <NavLinks locale={locale} className="mt-3 flex flex-col gap-1 text-sm" />
-          {/* The two tools and the notice that explains what they process. */}
+          {/* The notice that explains what the two raters process. */}
           <ul className="mt-1 flex flex-col gap-1 text-sm">
-            <li>
-              <Link href={localeHref(locale, '/contract-check')} className="text-ink-soft hover:text-ink block rounded-full py-1 transition-colors">
-                {t('home.heroPrimaryCta')}
-              </Link>
-            </li>
-            <li>
-              <Link href={localeHref(locale, '/cv-check')} className="text-ink-soft hover:text-ink block rounded-full py-1 transition-colors">
-                {t('home.heroSecondaryCta')}
-              </Link>
-            </li>
             <li>
               <Link href={localeHref(locale, '/privacy')} className="text-ink-soft hover:text-ink block rounded-full py-1 transition-colors">
                 {t('privacy.title')}

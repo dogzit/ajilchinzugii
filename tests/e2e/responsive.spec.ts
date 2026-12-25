@@ -78,7 +78,7 @@ test.describe('the mobile menu', () => {
     await summary.focus();
     await page.keyboard.press('Enter');
 
-    await expect(menu.locator('nav a')).toHaveCount(6);
+    await expect(menu.locator('nav a')).toHaveCount(8);
     await expect(menu.locator('nav a').first()).toBeVisible();
   });
 });

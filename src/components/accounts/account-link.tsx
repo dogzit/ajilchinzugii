@@ -22,8 +22,10 @@ export function AccountLink({ href, signedOut, signedIn }: { href: string; signe
       className="border-border text-ink hover:bg-surface-tint inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-medium"
     >
       <Icon name="user" className="h-4 w-4" />
-      <span className="hidden sm:inline">{active ? signedIn : signedOut}</span>
-      <span className="sr-only sm:hidden">{active ? signedIn : signedOut}</span>
+      {/* Icon only on phones, and where the full page list first fits the bar. */}
+      <span className="max-sm:sr-only min-[1240px]:max-[1399px]:sr-only">
+        {active ? signedIn : signedOut}
+      </span>
     </a>
   );
 }
