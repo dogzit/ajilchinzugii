@@ -201,9 +201,14 @@ export function ComparisonChart({
 
       <details className="border-border bg-surface-tint rounded-2xl border">
         <summary className="text-ink-soft cursor-pointer list-none px-4 py-2 text-sm [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true" className="text-accent-mark me-2">
-            ▸
-          </span>
+          {/* Drawn, not a "▸": the character would fetch an 18 KB font file. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 6 8"
+            className="text-accent-mark me-2 inline-block h-2 w-1.5 fill-current"
+          >
+            <path d="M0 0v8l6-4z" />
+          </svg>
           {t('impact.showData')}
         </summary>
         <div className="overflow-x-auto px-4 pt-1 pb-4">
