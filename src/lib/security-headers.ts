@@ -14,19 +14,27 @@ const r2PublicHost = process.env.R2_PUBLIC_URL?.trim()
   : null;
 
 /**
- * Content Security Policy for the public site.
+ * Cloudflare Web Analytics. Cloudflare adds this script to the HTML at the
+ * edge, so it appears nowhere in this codebase. It sets no cookies, drops the
+ * query string and fragment from the address it reports, and reports to
+ * /cdn-cgi/rum on this origin, which `connect-src 'self'` already covers.
+ */
+const CLOUDFLARE_ANALYTICS = 'https://static.cloudflareinsights.com';
+
+/**
+ * What every page's policy starts from.
  *
  * `'unsafe-inline'` for scripts is a deliberate trade, not an oversight.
  * Next's App Router boots from inline scripts; the alternative is a per-request
  * nonce, which Next only supports by opting every page into dynamic rendering.
  * These pages are static text served from the edge — giving that up to tighten
  * a policy on a site with no user input, no forms and no third-party scripts
- * beyond a cookieless analytics file would cost far more than it buys.
+ * beyond cookieless analytics would cost far more than it buys.
  *
  * Everything that actually carries risk is closed: no framing, no plugins, no
  * other origins for scripts, connections or form posts.
  */
-export function contentSecurityPolicy(): string {
+function basePolicy(): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // 'wasm-unsafe-eval' lets the contract rater's OCR compile its
@@ -57,12 +65,21 @@ export function contentSecurityPolicy(): string {
 }
 
 /**
+ * Content Security Policy for the public site: the base plus Cloudflare's
+ * visitor statistics. The admin and account pages start from the base, so
+ * they do not load it.
+ */
+export function contentSecurityPolicy(): string {
+  return basePolicy().replace("script-src 'self'", `script-src 'self' ${CLOUDFLARE_ANALYTICS}`);
+}
+
+/**
  * The admin panel needs a little more room: Payload's editor builds workers and
  * previews from blob: URLs, and uploads are read back as blobs. It is behind a
  * login and is never indexed.
  */
 export function adminContentSecurityPolicy(): string {
-  return contentSecurityPolicy()
+  return basePolicy()
     .replace("script-src 'self'", "script-src 'self' blob:")
     .replace("connect-src 'self'", "connect-src 'self' blob: data:")
     .replace("frame-src 'self'", "frame-src 'self' blob:");
@@ -77,7 +94,7 @@ export function adminContentSecurityPolicy(): string {
  */
 const TURNSTILE = 'https://challenges.cloudflare.com';
 export function accountContentSecurityPolicy(): string {
-  return contentSecurityPolicy()
+  return basePolicy()
     .replace("script-src 'self'", `script-src 'self' ${TURNSTILE}`)
     .replace("frame-src 'self'", `frame-src 'self' ${TURNSTILE}`)
     .replace("img-src 'self'", "img-src 'self' https://img.clerk.com");
