@@ -53,7 +53,7 @@ export default async function AccountLayout({
           colorRing: 'var(--focus)',
           colorDanger: 'var(--score-red)',
           colorSuccess: 'var(--score-green)',
-          fontFamily: 'var(--font-onest), system-ui, sans-serif',
+          fontFamily: 'var(--font-onest-site), var(--font-onest), system-ui, sans-serif',
           borderRadius: '1rem',
         },
       }}

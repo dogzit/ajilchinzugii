@@ -78,17 +78,20 @@ test.describe('the home page', () => {
     }
   });
 
-  test('a ₮ does not cost the reader a whole font file', async ({ page }) => {
-    await page.goto('/mn');
-    await page.evaluate(() => document.fonts.ready);
+  test('the small font files cover the page, ₮ included', async ({ page }) => {
+    for (const path of ['/mn', '/en']) {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
 
-    // Onest's Latin-extended file claims the currency block but has no ₮.
-    const loaded = await page.evaluate(() =>
-      [...document.fonts]
-        .filter((face) => face.status === 'loaded' && /onest/i.test(face.family))
-        .map((face) => face.unicodeRange),
-    );
-    expect(loaded.length).toBeGreaterThan(0);
-    expect(loaded.filter((range) => /U\+0*100-/i.test(range))).toEqual([]);
+      const loaded = await page.evaluate(() =>
+        [...document.fonts]
+          .filter((face) => face.status === 'loaded')
+          .map((face) => face.family.replace(/["']/g, '')),
+      );
+      expect(loaded).toContain('onestSite');
+      expect(loaded).toContain('literataSite');
+      // The full families are only for characters the small files lack.
+      expect(loaded.filter((family) => ['Onest', 'Literata'].includes(family))).toEqual([]);
+    }
   });
 });
