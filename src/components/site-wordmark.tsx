@@ -45,9 +45,8 @@ export function SiteWordmark({
           }
         />
       ) : (
-        <span aria-hidden="true" className="text-accent-mark">
-          ●
-        </span>
+        // A shape, not a "●": the character sits in a font file of its own.
+        <span aria-hidden="true" className="bg-accent-mark h-2 w-2 shrink-0 rounded-full" />
       )}
       {name}
     </>

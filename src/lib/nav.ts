@@ -8,6 +8,8 @@ export const navItems = [
   { key: 'methodology', path: '/methodology' },
   { key: 'research', path: '/research' },
   { key: 'policy', path: '/policy' },
+  { key: 'contractCheck', path: '/contract-check' },
+  { key: 'cvCheck', path: '/cv-check' },
   { key: 'about', path: '/about' },
 ] as const;
 

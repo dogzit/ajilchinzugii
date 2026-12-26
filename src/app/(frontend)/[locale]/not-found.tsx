@@ -56,7 +56,8 @@ export default async function NotFound() {
         </h2>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
           {navItems
-            .filter((item) => item.path !== '/')
+            // Home and the two raters already have their own buttons above.
+            .filter((item) => !['home', 'contractCheck', 'cvCheck'].includes(item.key))
             .map((item) => (
               <li key={item.key}>
                 <a
