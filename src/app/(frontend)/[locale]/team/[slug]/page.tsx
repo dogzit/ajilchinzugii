@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { JsonLd } from '@/components/json-ld';
 import { Link } from '@/components/link';
@@ -12,6 +12,7 @@ import { localeHref } from '@/lib/locale-href';
 import { mediaSrc } from '@/lib/media';
 import { breadcrumbJsonLd, personJsonLd } from '@/lib/seo/jsonld';
 import { buildPageMetadata } from '@/lib/seo/metadata';
+import { currentTeamSlug } from '@/lib/team-slugs';
 
 /**
  * One person's page.
@@ -56,7 +57,15 @@ export default async function TeamMemberPage({ params }: Props) {
     getTranslations(),
     getTeamMember(slug, locale),
   ]);
-  if (!member) notFound();
+  if (!member) {
+    // An address this person's page used to have. Checked only once nobody is
+    // found there, and only followed when the new address has someone on it.
+    const moved = currentTeamSlug(slug);
+    if (moved && (await getTeamMember(moved, locale))) {
+      permanentRedirect(localeHref(locale, `/team/${moved}`));
+    }
+    notFound();
+  }
 
   const photo = typeof member.photo === 'object' ? member.photo : null;
   const photoSrc = mediaSrc(photo?.url);

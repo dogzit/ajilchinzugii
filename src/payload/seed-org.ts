@@ -6,6 +6,7 @@ import { getPayload } from 'payload';
 import config from '../payload.config';
 import { isRichTextEmpty } from '../lib/format';
 import { isDemoValue, isPlaceholder } from '../lib/placeholder';
+import { formerSlugsOf } from '../lib/team-slugs';
 
 /** True when the field is still empty, a TBD placeholder, or leftover demo text. */
 const needsRealContent = (value?: string | null): boolean =>
@@ -1137,8 +1138,8 @@ const PARTNERS = [
 
 const TEAM = [
   {
-    name: { mn: 'Батбаяр Эрдэнэбат', en: 'Batbayar Erdenebat' },
-    slug: 'erdenebat',
+    name: { mn: 'Эрдэнэбат Батбаяр', en: 'Erdenebat Batbayar' },
+    slug: 'erdenebat-batbayar',
     role: { mn: 'Үүсгэн байгуулагч, Гүйцэтгэх захирал', en: 'Founder, CEO' },
     // Written by him about himself. The Mongolian is a translation of that
     // English, not a second draft: it says the same things in the same order
@@ -1172,8 +1173,8 @@ const TEAM = [
     ],
   },
   {
-    name: { mn: 'Хүрэлбаатар Ариунтөгөлдөр', en: 'Khurelbaatar Ariuntuguldur' },
-    slug: 'ariuntuguldur',
+    name: { mn: 'Ариунтөгөлдөр Хүрэлбаатар', en: 'Ariuntuguldur Khurelbaatar' },
+    slug: 'ariuntuguldur-khurelbaatar',
     role: { mn: 'Үйл ажиллагааны менежер', en: 'Operations Lead' },
     bio: {
       mn: [
@@ -1201,8 +1202,8 @@ const TEAM = [
     },
   },
   {
-    name: { mn: 'Болор-Эрдэнэ Золбаяр', en: 'Bolor-Erdene Zolbayar' },
-    slug: 'zolbayar',
+    name: { mn: 'Золбаяр Болор-Эрдэнэ', en: 'Zolbayar Bolor-Erdene' },
+    slug: 'zolbayar-bolor-erdene',
     role: { mn: 'Технологийн захирал', en: 'Chief Technology Officer' },
     bio: {
       mn: [
@@ -2016,6 +2017,28 @@ const seed = async () => {
   // (CLAUDE.md rule 4): these are named leadership roles (CEO, Operations
   // Lead, CTO), not members, so the confirmation is safe to set here.
   for (const member of TEAM) {
+    // A row still at its earlier address moves to the current one first, or
+    // the lookup below would miss it and create the person a second time.
+    const formerSlugs = formerSlugsOf(member.slug);
+    if (formerSlugs.length > 0) {
+      const { docs } = await payload.find({
+        collection: 'team',
+        where: { slug: { in: [member.slug, ...formerSlugs] } },
+        limit: 10,
+        overrideAccess: true,
+      });
+      const former = docs.find((doc) => doc.slug !== member.slug);
+      if (former && !docs.some((doc) => doc.slug === member.slug)) {
+        await payload.update({
+          collection: 'team',
+          id: former.id,
+          overrideAccess: true,
+          data: { slug: member.slug },
+        });
+        logger.info(`Moved "${former.slug}" to "${member.slug}"`);
+      }
+    }
+
     const existing = await payload.find({
       collection: 'team',
       where: { slug: { equals: member.slug } },
@@ -2063,7 +2086,7 @@ const seed = async () => {
       logger.info(`Team member "${member.slug}" already exists — left untouched`);
     }
 
-    // The full name, surname first, in each language. Existing rows were
+    // The full name, given name first, in each language. Existing rows were
     // seeded with a single given name before `name` was localized, so this
     // brings them up to date. It writes only when the stored name differs,
     // which saves a write but is not a safeguard: a name corrected in /admin

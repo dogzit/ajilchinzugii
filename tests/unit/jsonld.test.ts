@@ -115,6 +115,13 @@ describe('a person on the about page', () => {
     expect(person.jobTitle).toBe('Үүсгэн байгуулагч');
     expect(person.worksFor['@id']).toMatch(/#organisation$/);
   });
+
+  it('points at the person’s own page', () => {
+    const person = parsed(
+      personJsonLd({ ...member, slug: 'bolormaa-bat' } as unknown as Team, 'en'),
+    );
+    expect(person.url).toMatch(/\/en\/team\/bolormaa-bat$/);
+  });
 });
 
 describe('a paper', () => {
