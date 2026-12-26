@@ -133,7 +133,7 @@
   --color-score-green: var(--score-green);
 
   --font-display: var(--font-literata), Georgia, 'Times New Roman', serif;
-  --font-sans: var(--font-onest), system-ui, sans-serif;
+  --font-sans: var(--font-tugrug), var(--font-onest), system-ui, sans-serif;
 
   --shadow-float: var(--shadow-float);
   --shadow-card: var(--shadow-card);

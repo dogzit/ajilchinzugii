@@ -77,4 +77,18 @@ test.describe('the home page', () => {
       await expect(link).toHaveAttribute('rel', /noopener/);
     }
   });
+
+  test('a ₮ does not cost the reader a whole font file', async ({ page }) => {
+    await page.goto('/mn');
+    await page.evaluate(() => document.fonts.ready);
+
+    // Onest's Latin-extended file claims the currency block but has no ₮.
+    const loaded = await page.evaluate(() =>
+      [...document.fonts]
+        .filter((face) => face.status === 'loaded' && /onest/i.test(face.family))
+        .map((face) => face.unicodeRange),
+    );
+    expect(loaded.length).toBeGreaterThan(0);
+    expect(loaded.filter((range) => /U\+0*100-/i.test(range))).toEqual([]);
+  });
 });
