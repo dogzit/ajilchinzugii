@@ -31,12 +31,19 @@ describe('the public policy', () => {
     expect(csp).toContain('upgrade-insecure-requests');
   });
 
-  it('admits the analytics host and no other origin for scripts', () => {
+  it('admits the two analytics hosts and no other origin for scripts', () => {
     const scripts = directive('script-src') ?? '';
     expect(scripts).toContain('https://plausible.io');
     expect(scripts.split(' ').filter((s) => s.startsWith('http'))).toEqual([
+      'https://static.cloudflareinsights.com',
       'https://plausible.io',
     ]);
+  });
+
+  it('lets Cloudflare report visits to this origin only', () => {
+    // The script posts to /cdn-cgi/rum here, so it needs no host of its own.
+    expect((directive('connect-src') ?? '').split(' ')).toContain("'self'");
+    expect(directive('connect-src')).not.toContain('cloudflareinsights.com');
   });
 
   it('lets the OCR compile WebAssembly, and still allows no eval()', () => {
@@ -77,6 +84,7 @@ describe('the account pages (Clerk)', () => {
     expect(account).toContain("frame-src 'self' https://challenges.cloudflare.com");
     expect(account).toContain('https://img.clerk.com');
     expect(publicPolicy()).not.toContain('challenges.cloudflare.com');
+    expect(account).not.toContain('cloudflareinsights.com');
     // Clerk's Frontend API is proxied through this origin: no Clerk domain in the policy.
     expect(account.replace('https://img.clerk.com', '')).not.toContain('clerk');
   });
@@ -88,6 +96,7 @@ describe('the admin policy', () => {
     expect(csp).toContain("script-src 'self' blob:");
     expect(csp).toContain("connect-src 'self' blob: data:");
     expect(csp).toContain("object-src 'none'");
+    expect(csp).not.toContain('cloudflareinsights.com');
   });
 
   it('keeps drafts and editor screens out of search results', () => {
