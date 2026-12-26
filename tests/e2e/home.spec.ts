@@ -77,4 +77,21 @@ test.describe('the home page', () => {
       await expect(link).toHaveAttribute('rel', /noopener/);
     }
   });
+
+  test('the small font files cover the page, ₮ included', async ({ page }) => {
+    for (const path of ['/mn', '/en']) {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+
+      const loaded = await page.evaluate(() =>
+        [...document.fonts]
+          .filter((face) => face.status === 'loaded')
+          .map((face) => face.family.replace(/["']/g, '')),
+      );
+      expect(loaded).toContain('onestSite');
+      expect(loaded).toContain('literataSite');
+      // The full families are only for characters the small files lack.
+      expect(loaded.filter((family) => ['Onest', 'Literata'].includes(family))).toEqual([]);
+    }
+  });
 });
