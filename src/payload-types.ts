@@ -340,6 +340,9 @@ export interface Media {
  */
 export interface Team {
   id: number;
+  /**
+   * Эхлээд өөрийн нэр, дараа нь эцэг, эхийн нэр. Хоёр хэл дээр ижил дараалалтай. Given name first, then surname, in both languages.
+   */
   name: string;
   /**
    * Хаягийн хэсэг: /team/<slug>. Нийтэлсний дараа солихгүй — линк эвдэрнэ. Кирилл нэрийг латинаар бичнэ. Part of the address: /team/<slug>. Do not change it after publishing — links break. Write a Cyrillic name out in latin letters.

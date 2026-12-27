@@ -113,7 +113,8 @@ export function personJsonLd(member: Team, locale: Locale): WithContext<Person> 
     ...(clean(member.role) ? { jobTitle: member.role as string } : {}),
     ...(photo ? { image: photo.startsWith('http') ? photo : `${siteUrl}${photo}` } : {}),
     worksFor: { '@id': ngoId },
-    url: absoluteUrl(locale, '/about'),
+    // Their own page, which is the one a search for the name should find.
+    url: absoluteUrl(locale, member.slug ? `/team/${member.slug}` : '/about'),
   };
 }
 
